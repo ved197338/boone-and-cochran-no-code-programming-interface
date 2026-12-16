@@ -30,6 +30,7 @@
 - **One-Click Build and Upload**:
   - **STM32**: Compiles with `arm-none-eabi-gcc` and uploads with `STM32_Programmer_CLI`.
   - **ESP32**: Builds and uploads with PlatformIO / `esptool`.
+- **Local GGUF or Any External AI API**: Runs offline quantized GGUF models via `llama-cpp-python`, or connect any external model in **Settings → Inference & Model** (OpenAI-compatible, OpenRouter, Groq, Ollama, Anthropic, Google Gemini, or custom endpoints).
 - **Dynamic Graph & Telemetry Engine**: Captures live CSV serial telemetry and generates plots via NumPy and Matplotlib.
 - **Localhost Security Protocols**: Strict loopback binding (`127.0.0.1`), CORS origin restriction, security headers (CSP, `X-Frame-Options: DENY`, `nosniff`), `shell=False` subprocess execution, and clean child-process shutdown.
 

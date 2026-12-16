@@ -27,6 +27,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.qwen_engine import QwenEngine
+from backend.external_ai import stream_external_chat, test_external_connection
 from backend.board_detector import BoardDetector
 from backend.compiler import (
     BuildManager as CompilerPipeline,
@@ -106,6 +107,14 @@ class ChatRequest(BaseModel):
     max_tokens: Optional[int] = 750
     top_p: Optional[float] = 0.95
     repeat_penalty: Optional[float] = 1.06
+    external_api: Optional[Dict[str, Any]] = None
+
+
+class ExternalApiTestRequest(BaseModel):
+    format: Optional[str] = "openai"
+    base_url: Optional[str] = ""
+    api_key: Optional[str] = ""
+    model: Optional[str] = ""
 
 class BuildUploadRequest(BaseModel):
     code: str
@@ -233,9 +242,23 @@ async def get_status():
             "cors_protection": "strict local origins only",
             "security_headers": "CSP, nosniff, DENY enforced",
             "subprocess_safety": "rigid argument vectors (no shell execution)",
-            "data_privacy": "100% offline local inference (zero cloud transmission)"
+            "data_privacy": "Local offline inference or user-configured external AI API"
         }
     }
+
+
+@app.post("/api/test_external_api")
+async def test_external_api_endpoint(req: ExternalApiTestRequest):
+    result = await asyncio.to_thread(
+        test_external_connection,
+        {
+            "format": req.format,
+            "base_url": req.base_url,
+            "api_key": req.api_key,
+            "model": req.model,
+        },
+    )
+    return result
 
 @app.get("/api/board_status")
 async def get_board_status(board_id: Optional[str] = None):
@@ -288,7 +311,8 @@ async def chat_stream_endpoint(req: ChatRequest):
         collected_text = []
 
         if not pure_action:
-            if not engine.is_loaded:
+            use_external = bool(req.external_api and req.external_api.get("enabled"))
+            if not use_external and not engine.is_loaded:
                 yield f"data: {json.dumps({'token': 'Loading model...\\n'})}\n\n"
                 await asyncio.to_thread(engine.load_model)
 
@@ -298,20 +322,32 @@ async def chat_stream_endpoint(req: ChatRequest):
             def producer():
                 try:
                     temp = max(0.0, min(1.0, float(req.temperature if req.temperature is not None else 0.2)))
-                    mtok = max(128, min(2600, int(req.max_tokens if req.max_tokens is not None else 750)))
+                    mtok = max(128, min(4096, int(req.max_tokens if req.max_tokens is not None else 750)))
                     if mtok == 750 and req.build_mode:
                         mtok = 2048
                     top_p = max(0.1, min(1.0, float(req.top_p if req.top_p is not None else 0.95)))
                     rep_pen = max(1.0, min(1.5, float(req.repeat_penalty if req.repeat_penalty is not None else 1.06)))
-                    for token in engine.stream_chat(
-                        messages_payload,
-                        board_id=req.board_id,
-                        max_tokens=mtok,
-                        temperature=temp,
-                        top_p=top_p,
-                        repeat_penalty=rep_pen,
-                        build_mode=bool(req.build_mode),
-                    ):
+                    if use_external:
+                        token_iter = stream_external_chat(
+                            messages_payload,
+                            config=req.external_api or {},
+                            board_id=req.board_id,
+                            build_mode=bool(req.build_mode),
+                            temperature=temp,
+                            max_tokens=mtok,
+                            top_p=top_p,
+                        )
+                    else:
+                        token_iter = engine.stream_chat(
+                            messages_payload,
+                            board_id=req.board_id,
+                            max_tokens=mtok,
+                            temperature=temp,
+                            top_p=top_p,
+                            repeat_penalty=rep_pen,
+                            build_mode=bool(req.build_mode),
+                        )
+                    for token in token_iter:
                         loop.call_soon_threadsafe(q.put_nowait, ("token", token))
                     loop.call_soon_threadsafe(q.put_nowait, ("end", None))
                 except Exception as e:

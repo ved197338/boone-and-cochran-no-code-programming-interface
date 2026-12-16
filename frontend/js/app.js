@@ -12,6 +12,11 @@ const DEFAULT_SETTINGS = {
   maxTokens: 750,
   topP: 0.95,
   repeatPenalty: 1.06,
+  useExternalApi: false,
+  apiFormat: "openai",
+  apiBaseUrl: "https://api.openai.com/v1",
+  apiModel: "",
+  apiKey: "",
   defaultBoard: "auto",
   pollInterval: 4000,
   defaultBuildMode: false,
@@ -62,8 +67,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Startup Overlay Elements
   const startupOverlay = document.getElementById("startupOverlay");
-  const phaseCourse = document.getElementById("phaseCourse");
-  const phaseTeam = document.getElementById("phaseTeam");
   const phaseProject = document.getElementById("phaseProject");
   const startupProgressFill = document.getElementById("startupProgressFill");
   const startupStatusMsg = document.getElementById("startupStatusMsg");
@@ -97,6 +100,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const settingRepeatPenaltyVal = document.getElementById("settingRepeatPenaltyVal");
   const resetInferenceBtn = document.getElementById("resetInferenceBtn");
   const refreshModelStatusBtn = document.getElementById("refreshModelStatusBtn");
+
+  const settingUseExternalApi = document.getElementById("settingUseExternalApi");
+  const settingApiFormat = document.getElementById("settingApiFormat");
+  const settingApiBaseUrl = document.getElementById("settingApiBaseUrl");
+  const settingApiModel = document.getElementById("settingApiModel");
+  const settingApiKey = document.getElementById("settingApiKey");
+  const testExternalApiBtn = document.getElementById("testExternalApiBtn");
+  const externalApiTestStatus = document.getElementById("externalApiTestStatus");
 
   const settingDefaultBoard = document.getElementById("settingDefaultBoard");
   const settingPollInterval = document.getElementById("settingPollInterval");
@@ -301,46 +312,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     startupOverlay.style.display = "flex";
     startupOverlay.classList.remove("dismissed");
-    phaseCourse.classList.add("active");
-    phaseCourse.classList.remove("fading-out");
-    phaseTeam.classList.remove("active", "fading-out");
-    phaseProject.classList.remove("active", "fading-out");
+    phaseProject.classList.add("active");
+    phaseProject.classList.remove("fading-out");
     startupProgressFill.style.width = "0%";
     startupStatusMsg.textContent = "Checking local backend…";
     setPreflightRow(preflightApi, preflightApiState, "Connecting…", "");
     setPreflightRow(preflightModel, preflightModelState, "Pending", "");
     setPreflightRow(preflightTools, preflightToolsState, "Pending", "");
-
-    let currentStep = 1;
-
-    function goToPhase(phaseNum) {
-      if (currentStep === 1) {
-        phaseCourse.classList.add("fading-out");
-      } else if (currentStep === 2) {
-        phaseTeam.classList.add("fading-out");
-      }
-
-      const swapTimer = setTimeout(() => {
-        phaseCourse.classList.remove("active", "fading-out");
-        phaseTeam.classList.remove("active", "fading-out");
-        phaseProject.classList.remove("active", "fading-out");
-
-        currentStep = phaseNum;
-
-        if (phaseNum === 1) {
-          phaseCourse.classList.add("active");
-        } else if (phaseNum === 2) {
-          phaseTeam.classList.add("active");
-        } else if (phaseNum === 3) {
-          phaseProject.classList.add("active");
-          startModelReadinessCheck();
-        }
-      }, 360);
-      startupTimers.push(swapTimer);
-    }
-
-    startupTimers.push(setTimeout(() => goToPhase(2), 1800));
-    startupTimers.push(setTimeout(() => goToPhase(3), 3800));
+    startModelReadinessCheck();
   }
 
   function startModelReadinessCheck() {
@@ -370,7 +349,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const state = data.model_state || (data.model_loaded ? "loaded" : "loading");
         const modelSize = data.model_size_bytes ? ` · ${formatBytes(data.model_size_bytes)}` : "";
 
-        if (data.model_loaded || state === "loaded") {
+        if (settings.useExternalApi && settings.apiModel) {
+          clearInterval(startupPollTimer);
+          startupPollTimer = null;
+          setPreflightRow(preflightModel, preflightModelState, `API (${settings.apiModel})`, "ok");
+          startupProgressFill.style.width = "100%";
+          startupStatusMsg.textContent = `External API ready (${settings.apiModel}).`;
+          const dismissT = setTimeout(dismissStartupOverlay, 500);
+          startupTimers.push(dismissT);
+        } else if (data.model_loaded || state === "loaded") {
           clearInterval(startupPollTimer);
           startupPollTimer = null;
           const loadSec = data.model_load_ms ? ` (${(data.model_load_ms / 1000).toFixed(1)}s)` : "";
@@ -888,7 +875,14 @@ document.addEventListener("DOMContentLoaded", () => {
           temperature: Number(settings.temperature),
           max_tokens: Number(settings.maxTokens),
           top_p: Number(settings.topP),
-          repeat_penalty: Number(settings.repeatPenalty)
+          repeat_penalty: Number(settings.repeatPenalty),
+          external_api: settings.useExternalApi ? {
+            enabled: true,
+            format: settings.apiFormat || "openai",
+            base_url: settings.apiBaseUrl || "",
+            model: settings.apiModel || "",
+            api_key: settings.apiKey || ""
+          } : null
         })
       });
 
@@ -1483,6 +1477,12 @@ document.addEventListener("DOMContentLoaded", () => {
     settingRepeatPenalty.value = settings.repeatPenalty;
     settingRepeatPenaltyVal.textContent = Number(settings.repeatPenalty).toFixed(2);
 
+    if (settingUseExternalApi) settingUseExternalApi.checked = Boolean(settings.useExternalApi);
+    if (settingApiFormat) settingApiFormat.value = settings.apiFormat || "openai";
+    if (settingApiBaseUrl) settingApiBaseUrl.value = settings.apiBaseUrl || "";
+    if (settingApiModel) settingApiModel.value = settings.apiModel || "";
+    if (settingApiKey) settingApiKey.value = settings.apiKey || "";
+
     settingDefaultBoard.value = settings.defaultBoard;
     settingPollInterval.value = String(settings.pollInterval);
     settingDefaultBuildMode.checked = Boolean(settings.defaultBuildMode);
@@ -1608,6 +1608,66 @@ document.addEventListener("DOMContentLoaded", () => {
     settingRepeatPenaltyVal.textContent = settings.repeatPenalty.toFixed(2);
     saveSettings();
   });
+
+  if (settingUseExternalApi) {
+    settingUseExternalApi.addEventListener("change", () => {
+      settings.useExternalApi = settingUseExternalApi.checked;
+      saveSettings();
+    });
+  }
+  if (settingApiFormat) {
+    settingApiFormat.addEventListener("change", () => {
+      settings.apiFormat = settingApiFormat.value;
+      if (!settings.apiBaseUrl || settings.apiBaseUrl.includes("api.openai.com") || settings.apiBaseUrl.includes("api.anthropic.com") || settings.apiBaseUrl.includes("generativelanguage.googleapis.com")) {
+        if (settings.apiFormat === "anthropic") settings.apiBaseUrl = "https://api.anthropic.com/v1";
+        else if (settings.apiFormat === "gemini") settings.apiBaseUrl = "https://generativelanguage.googleapis.com/v1beta";
+        else settings.apiBaseUrl = "https://api.openai.com/v1";
+        if (settingApiBaseUrl) settingApiBaseUrl.value = settings.apiBaseUrl;
+      }
+      saveSettings();
+    });
+  }
+  if (settingApiBaseUrl) {
+    settingApiBaseUrl.addEventListener("input", () => {
+      settings.apiBaseUrl = settingApiBaseUrl.value.trim();
+      saveSettings();
+    });
+  }
+  if (settingApiModel) {
+    settingApiModel.addEventListener("input", () => {
+      settings.apiModel = settingApiModel.value.trim();
+      saveSettings();
+    });
+  }
+  if (settingApiKey) {
+    settingApiKey.addEventListener("input", () => {
+      settings.apiKey = settingApiKey.value.trim();
+      saveSettings();
+    });
+  }
+  if (testExternalApiBtn) {
+    testExternalApiBtn.addEventListener("click", async () => {
+      if (externalApiTestStatus) externalApiTestStatus.textContent = "Testing API connection…";
+      try {
+        const res = await fetch("/api/test_external_api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            format: settings.apiFormat || "openai",
+            base_url: settings.apiBaseUrl || "",
+            model: settings.apiModel || "",
+            api_key: settings.apiKey || ""
+          })
+        });
+        const data = await res.json();
+        if (externalApiTestStatus) {
+          externalApiTestStatus.textContent = data.ok ? `Verified: ${data.message}` : `Failed: ${data.message}`;
+        }
+      } catch (err) {
+        if (externalApiTestStatus) externalApiTestStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+  }
 
   resetInferenceBtn.addEventListener("click", () => {
     settings.temperature = DEFAULT_SETTINGS.temperature;

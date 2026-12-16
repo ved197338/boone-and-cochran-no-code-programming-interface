@@ -24,24 +24,8 @@
   <div class="startup-overlay" id="startupOverlay">
     <div class="startup-card" id="startupCard">
       
-      <!-- Phase 1: Course -->
-      <div class="startup-phase active" id="phaseCourse">
-        <div class="startup-kicker">Academic Firmware Workbench</div>
-        <h1 class="startup-course-title">Course : Microcontroller Programming and Interface</h1>
-      </div>
-
-      <!-- Phase 2: Contributors -->
-      <div class="startup-phase" id="phaseTeam">
-        <div class="startup-kicker">Open-Source Release</div>
-        <h2 class="startup-team-heading">Boone and Cochran</h2>
-        <div class="startup-team-members">
-          <div class="team-member">No-Code Programming Interface</div>
-          <div class="team-member">MIT Licensed</div>
-        </div>
-      </div>
-
-      <!-- Phase 3: Honest System Preflight -->
-      <div class="startup-phase" id="phaseProject">
+      <!-- Startup System Preflight -->
+      <div class="startup-phase active" id="phaseProject">
         <div class="startup-poly-mark">
           <svg width="52" height="52" viewBox="0 0 48 48" fill="none">
             <polygon points="24,3 45,15 45,35 24,45 3,35 3,15" stroke="#000000" stroke-width="2" fill="#FFFFFF"/>
@@ -294,6 +278,70 @@
           <section class="settings-pane active" id="settingsPaneInference">
             <div class="settings-group">
               <div class="settings-group-header">
+                <h3 class="settings-group-title">External AI API (Any Model)</h3>
+                <button type="button" class="settings-inline-btn" id="testExternalApiBtn">Test API</button>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingUseExternalApi">Use External AI API</label>
+                  <p class="setting-desc">Route chat and firmware synthesis through any external model API instead of the local GGUF file.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch-control">
+                    <input type="checkbox" id="settingUseExternalApi">
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingApiFormat">API Format</label>
+                  <p class="setting-desc">Supports OpenAI-compatible (OpenAI, OpenRouter, Groq, Ollama), Anthropic, or Google Gemini.</p>
+                </div>
+                <div class="setting-control">
+                  <select id="settingApiFormat" class="settings-select">
+                    <option value="openai">OpenAI-Compatible</option>
+                    <option value="anthropic">Anthropic Messages</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingApiBaseUrl">API Base URL</label>
+                  <p class="setting-desc">Endpoint base URL (e.g. https://api.openai.com/v1 or http://localhost:11434/v1).</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="settingApiBaseUrl" class="settings-input mono" placeholder="https://api.openai.com/v1">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingApiModel">Model Name</label>
+                  <p class="setting-desc">Any model ID supported by your provider (e.g. gpt-4o-mini, claude-3-5-sonnet-latest, gemini-2.0-flash).</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="settingApiModel" class="settings-input mono" placeholder="gpt-4o-mini">
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingApiKey">API Key</label>
+                  <p class="setting-desc" id="externalApiTestStatus">Stored locally in your browser settings.</p>
+                </div>
+                <div class="setting-control">
+                  <input type="password" id="settingApiKey" class="settings-input mono" placeholder="sk-...">
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-header">
                 <h3 class="settings-group-title">Active Local Model</h3>
                 <button type="button" class="settings-inline-btn" id="refreshModelStatusBtn">Refresh Status</button>
               </div>
@@ -453,7 +501,7 @@
               <div class="setting-row">
                 <div class="setting-info">
                   <label class="setting-label" for="settingSkipSplash">Skip Startup Intro</label>
-                  <p class="setting-desc">Enter the workspace immediately on launch without showing course/team splash.</p>
+                  <p class="setting-desc">Enter the workspace immediately on launch without showing the startup screen.</p>
                 </div>
                 <div class="setting-control">
                   <label class="switch-control">
