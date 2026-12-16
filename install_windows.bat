@@ -8,19 +8,44 @@ echo ============================================================
 echo.
 
 cd /d "%~dp0"
+set "BOONE_DIR=%~dp0"
 
+set "PY_CMD="
 where python >nul 2>nul
-if %ERRORLEVEL% NEQ 0 (
+if %ERRORLEVEL% EQU 0 (
+    set "PY_CMD=python"
+) else (
+    where py >nul 2>nul
+    if %ERRORLEVEL% EQU 0 (
+        set "PY_CMD=py -3"
+    )
+)
+
+if "%PY_CMD%"=="" (
+    echo [INFO] Python 3.10+ not found. Attempting install via winget...
+    where winget >nul 2>nul
+    if %ERRORLEVEL% EQU 0 (
+        winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+        set "PY_CMD=py -3"
+    )
+)
+
+if "%PY_CMD%"=="" (
     echo [ERROR] Python 3.10+ is not installed or not on PATH.
     echo Opening https://www.python.org/downloads/windows/ ...
     start https://www.python.org/downloads/windows/
-    pause
+    if "%BOONE_NO_PAUSE%"=="" pause
     exit /b 1
 )
 
 if not exist ".venv\Scripts\python.exe" (
     echo [1/3] Creating virtual environment...
-    python -m venv .venv
+    %PY_CMD% -m venv .venv
+    if errorlevel 1 (
+        echo [ERROR] Failed to create Python virtual environment.
+        if "%BOONE_NO_PAUSE%"=="" pause
+        exit /b 1
+    )
 )
 
 echo [2/3] Installing dependencies and CLI...
@@ -35,12 +60,11 @@ echo cd /d "%%~dp0"
 echo ".venv\Scripts\python.exe" app.py
 ) > run_windows.bat
 
-powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Boone and Cochran.lnk'); $s.TargetPath = '%~dp0run_windows.bat'; $s.WorkingDirectory = '%~dp0'; $s.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = $env:BOONE_DIR.TrimEnd('\'); $ws = New-Object -ComObject WScript.Shell; $desk = [Environment]::GetFolderPath('Desktop'); $s = $ws.CreateShortcut((Join-Path $desk 'Boone and Cochran.lnk')); $s.TargetPath = (Join-Path $d 'run_windows.bat'); $s.WorkingDirectory = $d; $s.Save()"
 
 echo.
 echo Installation complete!
 echo  - Launch Desktop App : Double-click "Boone and Cochran" on Desktop or run_windows.bat
 echo  - Use CLI            : .venv\Scripts\boone-cochran.exe --help
 echo.
-pause
-
+if "%BOONE_NO_PAUSE%"=="" pause

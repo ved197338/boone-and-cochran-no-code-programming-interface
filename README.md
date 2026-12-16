@@ -9,7 +9,7 @@
 ## One-Click Installation & Download
 
 ### Windows (One-Click)
-1. Download the repository ZIP or clone it, then double-click **[`install_windows.bat`](install_windows.bat)** (or run PowerShell one-liner below):
+1. [Download Windows ZIP](https://github.com/ved197338/boone-and-cochran-no-code-programming-interface/archive/refs/heads/main.zip), extract it, and double-click **[`install_windows.bat`](install_windows.bat)** — or run the PowerShell one-liner below:
 ```powershell
 irm https://raw.githubusercontent.com/ved197338/boone-and-cochran-no-code-programming-interface/main/install_windows.ps1 | iex
 ```

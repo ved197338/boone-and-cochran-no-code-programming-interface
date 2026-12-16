@@ -98,6 +98,16 @@ def start_backend():
     env = os.environ.copy()
     existing_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{PROJECT_DIR}{os.pathsep}{existing_pp}" if existing_pp else str(PROJECT_DIR)
+    log_file = open(PROJECT_DIR / "server.log", "w", encoding="utf-8")
+    popen_kwargs = {
+        "cwd": str(PROJECT_DIR),
+        "env": env,
+        "stdout": log_file,
+        "stderr": log_file,
+    }
+    if sys.platform.startswith("win") and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+
     backend_proc = subprocess.Popen(
         [
             BACKEND_PYTHON,
@@ -111,10 +121,7 @@ def start_backend():
             "--log-level",
             "warning",
         ],
-        cwd=str(PROJECT_DIR),
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        **popen_kwargs,
     )
 
     for _ in range(50):
@@ -186,13 +193,18 @@ if HAS_GTK:
 
 def _open_app_window_fallback():
     """Opens Chrome/Edge in standalone --app mode on Windows/macOS, or default browser."""
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    prog_files = os.environ.get("ProgramFiles", r"C:\Program Files")
+    prog_x86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
     candidates = [
         shutil.which("msedge"),
         shutil.which("chrome"),
         shutil.which("google-chrome"),
         shutil.which("chromium"),
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        os.path.join(prog_x86, "Microsoft", "Edge", "Application", "msedge.exe"),
+        os.path.join(prog_files, "Microsoft", "Edge", "Application", "msedge.exe"),
+        os.path.join(prog_files, "Google", "Chrome", "Application", "chrome.exe"),
+        os.path.join(local_app, "Google", "Chrome", "Application", "chrome.exe") if local_app else None,
     ]
     for exe in candidates:
         if exe and os.path.exists(exe):

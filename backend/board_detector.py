@@ -194,6 +194,9 @@ class BoardDetector:
             stlink_info = self._check_stlink()
             if stlink_info:
                 return stlink_info
+            serial_info = self._check_serial_ports()
+            if serial_info and "stm32" in serial_info.get("board_type", ""):
+                return serial_info
             return {
                 "connected": False,
                 "board_type": "stm32_l476rg",
