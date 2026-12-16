@@ -8,12 +8,11 @@
 
 ## One-Click Installation & Download
 
-### Windows (One-Click)
-1. [Download Windows ZIP](https://github.com/ved197338/boone-and-cochran-no-code-programming-interface/archive/refs/heads/main.zip), extract it, and double-click **[`install_windows.bat`](install_windows.bat)** — or run the PowerShell one-liner below:
+### Windows (PowerShell Only — Zero Manual GitHub Downloads)
+Open **PowerShell** and paste this single command (automatically deletes any older version, downloads the latest release, installs dependencies & CLI, downloads the Qwen GGUF model, and creates a Desktop shortcut):
 ```powershell
 irm https://raw.githubusercontent.com/ved197338/boone-and-cochran-no-code-programming-interface/main/install_windows.ps1 | iex
 ```
-This sets up the Python environment, installs dependencies & CLI, and creates a **Boone and Cochran** Desktop shortcut.
 
 ### Linux (`sudo` System-Wide Download & CLI)
 ```bash

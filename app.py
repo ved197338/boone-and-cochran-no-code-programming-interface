@@ -26,7 +26,10 @@ APP_URL = f"http://127.0.0.1:{APP_PORT}"
 # Detect virtualenv python if available, else current interpreter
 _VENV_WIN = PROJECT_DIR / ".venv" / "Scripts" / "python.exe"
 _VENV_NIX = PROJECT_DIR / ".venv" / "bin" / "python"
-if _VENV_WIN.exists():
+_ENV_PY = os.environ.get("BOONE_PYTHON")
+if _ENV_PY and os.path.exists(_ENV_PY):
+    BACKEND_PYTHON = _ENV_PY
+elif _VENV_WIN.exists():
     BACKEND_PYTHON = str(_VENV_WIN)
 elif _VENV_NIX.exists():
     BACKEND_PYTHON = str(_VENV_NIX)

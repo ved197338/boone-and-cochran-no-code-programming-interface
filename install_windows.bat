@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-title Boone and Cochran — One-Click Windows Installer
+title Boone and Cochran — Windows Installer
 
 echo ============================================================
 echo  Boone and Cochran — No-Code Programming Interface Installer
@@ -9,6 +9,12 @@ echo.
 
 cd /d "%~dp0"
 set "BOONE_DIR=%~dp0"
+set "MODEL_URL=https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
+
+echo [1/4] Cleaning older environment and build caches...
+if exist ".venv" rmdir /s /q ".venv"
+for /d %%D in (build_*) do rmdir /s /q "%%D"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Boone and Cochran.lnk'; if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }"
 
 set "PY_CMD="
 where python >nul 2>nul
@@ -31,29 +37,30 @@ if "%PY_CMD%"=="" (
 )
 
 if "%PY_CMD%"=="" (
-    echo [ERROR] Python 3.10+ is not installed or not on PATH.
-    echo Opening https://www.python.org/downloads/windows/ ...
-    start https://www.python.org/downloads/windows/
+    echo [ERROR] Python 3.10+ is required: https://www.python.org/downloads/windows/
     if "%BOONE_NO_PAUSE%"=="" pause
     exit /b 1
 )
 
-if not exist ".venv\Scripts\python.exe" (
-    echo [1/3] Creating virtual environment...
-    %PY_CMD% -m venv .venv
-    if errorlevel 1 (
-        echo [ERROR] Failed to create Python virtual environment.
-        if "%BOONE_NO_PAUSE%"=="" pause
-        exit /b 1
-    )
-)
-
-echo [2/3] Installing dependencies and CLI...
+echo [2/4] Creating clean virtual environment and installing CLI...
+%PY_CMD% -m venv .venv
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
 ".venv\Scripts\pip.exe" install -r requirements.txt
 ".venv\Scripts\pip.exe" install --no-deps -e .
+".venv\Scripts\pip.exe" install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu >nul 2>&1
 
-echo [3/3] Creating run_windows.bat and Desktop shortcut...
+echo [3/4] Downloading Qwen2.5-Coder-3B-Instruct (Q4_K_M GGUF) model...
+if not exist "models" mkdir "models"
+if not exist "models\qwen2.5-coder-3b-instruct-q4_k_m.gguf" (
+    where curl.exe >nul 2>nul
+    if %ERRORLEVEL% EQU 0 (
+        curl.exe -fL --progress-bar "%MODEL_URL%" -o "models\qwen2.5-coder-3b-instruct-q4_k_m.gguf"
+    ) else (
+        powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%MODEL_URL%' -OutFile 'models\qwen2.5-coder-3b-instruct-q4_k_m.gguf' -UseBasicParsing"
+    )
+)
+
+echo [4/4] Creating run_windows.bat and Desktop shortcut...
 (
 echo @echo off
 echo cd /d "%%~dp0"
@@ -64,7 +71,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = $env:BOONE_DIR.Trim
 
 echo.
 echo Installation complete!
-echo  - Launch Desktop App : Double-click "Boone and Cochran" on Desktop or run_windows.bat
-echo  - Use CLI            : .venv\Scripts\boone-cochran.exe --help
-echo.
 if "%BOONE_NO_PAUSE%"=="" pause
