@@ -645,3 +645,75 @@ framework = arduino
         if "Permission denied" in raw_err:
             return "Linux needs permission to use this USB port. Run: sudo chmod 666 /dev/ttyACM* in a terminal."
         return "Could not send code to the board. Reconnect the USB cable and try again."
+
+    # -------------------------------------------------------------
+    # Universal Board Pipeline (Arduino, RP2040, ESP8266, Teensy, STM32F1/F4, ESP32-S3/C3)
+    # -------------------------------------------------------------
+    PIO_BOARD_PROFILES: Dict[str, Tuple[str, str]] = {
+        "stm32_bluepill": ("ststm32", "bluepill_f103c8"),
+        "stm32_f411": ("ststm32", "blackpill_f411ce"),
+        "esp32_s3": ("espressif32", "esp32-s3-devkitc-1"),
+        "esp32_c3": ("espressif32", "esp32-c3-devkitm-1"),
+        "esp8266_nodemcu": ("espressif8266", "nodemcuv2"),
+        "arduino_uno": ("atmelavr", "uno"),
+        "arduino_mega": ("atmelavr", "megaatmega2560"),
+        "arduino_nano": ("atmelavr", "nanoatmega328"),
+        "rp2040_pico": ("raspberrypi", "pico"),
+        "rp2040_pico_w": ("raspberrypi", "rpipicow"),
+        "teensy_41": ("teensy", "teensy41"),
+    }
+
+    def build_universal_board(self, board_id: str, code: str) -> Tuple[bool, str, Optional[str]]:
+        bid = (board_id or "").lower().strip()
+        if bid not in self.PIO_BOARD_PROFILES:
+            return True, f"Code generated for {board_id}. Use your board vendor IDE/CLI to flash.", None
+
+        pio = PIO_PATH if os.path.exists(PIO_PATH) else shutil.which("pio")
+        if not pio:
+            return False, "PlatformIO CLI ('pio') is not installed on PATH. Install PlatformIO to compile this board.", None
+
+        platform_name, board_name = self.PIO_BOARD_PROFILES[bid]
+        proj_dir = BASE_DIR / f"build_{bid}"
+        src_dir = proj_dir / "src"
+        src_dir.mkdir(parents=True, exist_ok=True)
+
+        pio_ini = (
+            f"[env:{bid}]\n"
+            f"platform = {platform_name}\n"
+            f"board = {board_name}\n"
+            f"framework = arduino\n"
+        )
+        (proj_dir / "platformio.ini").write_text(pio_ini, encoding="utf-8")
+        cleaned = code.strip()
+        if "#include <Arduino.h>" not in cleaned:
+            cleaned = "#include <Arduino.h>\n" + cleaned
+        (src_dir / "main.cpp").write_text(cleaned, encoding="utf-8")
+
+        try:
+            res = subprocess.run([pio, "run", "-d", str(proj_dir)], capture_output=True, text=True, timeout=180)
+            if res.returncode == 0:
+                return True, f"Compiled successfully for {board_name}.", None
+            raw = (res.stdout or "") + "\n" + (res.stderr or "")
+            return False, self.simplify_compiler_error(raw), raw
+        except Exception as exc:
+            return False, f"Build error: {exc}", str(exc)
+
+    def upload_universal_board(self, board_id: str, port: str) -> Tuple[bool, str, Optional[str]]:
+        bid = (board_id or "").lower().strip()
+        pio = PIO_PATH if os.path.exists(PIO_PATH) else shutil.which("pio")
+        if not pio:
+            return False, "PlatformIO CLI ('pio') is not installed.", None
+        proj_dir = BASE_DIR / f"build_{bid}"
+        try:
+            res = subprocess.run(
+                [pio, "run", "-d", str(proj_dir), "-t", "upload", "--upload-port", port],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            if res.returncode == 0:
+                return True, f"Done! Firmware flashed to {port}.", None
+            raw = (res.stdout or "") + "\n" + (res.stderr or "")
+            return False, self.simplify_upload_error(raw), raw
+        except Exception as exc:
+            return False, f"Upload error: {exc}", str(exc)

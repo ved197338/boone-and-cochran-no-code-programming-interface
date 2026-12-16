@@ -44,7 +44,7 @@ from backend.graph_engine import (
     run_dynamic_data_and_graphs,
 )
 
-ALLOWED_BOARDS = {"stm32", "stm32_l476rg", "esp32", "esp32_devkit_v1"}
+ALLOWED_BOARDS = set(BOARDS.keys()) | {"stm32", "esp32", "esp32_devkit_v1"}
 
 app = FastAPI(title="Boone and Cochran No-Code Programming Interface API", version="2.2.0")
 
@@ -434,11 +434,8 @@ async def chat_stream_endpoint(req: ChatRequest):
                 err_md = f"\n\n[Data/Graph note: {str(ge)}]\n"
                 yield f"data: {json.dumps({'token': err_md})}\n\n"
         
-        if req.board_id and req.board_id in BOARDS:
-            if "esp32" in req.board_id:
-                metadata["board_id"] = "esp32"
-            else:
-                metadata["board_id"] = "stm32"
+        if req.board_id:
+            metadata["board_id"] = req.board_id if req.board_id in BOARDS else ("esp32" if "esp32" in req.board_id else "stm32")
 
         yield f"data: {json.dumps({'done': True, 'metadata': metadata})}\n\n"
 
@@ -468,8 +465,8 @@ async def build_upload_endpoint(req: BuildUploadRequest):
             "raw_error": err_msg
         }
 
-    # 2. STM32 COMPILATION & FLASHING
-    if "stm32" in target:
+    # 2. STM32 NUCLEO-L476RG COMPILATION & FLASHING
+    if target in ("stm32", "stm32_l476rg"):
         success, msg, bin_path, raw_err = await asyncio.to_thread(compiler.build_stm32, code)
         if not success:
             return {
@@ -497,8 +494,8 @@ async def build_upload_endpoint(req: BuildUploadRequest):
             "hardware_connected": True
         }
 
-    # 3. ESP32 COMPILATION & FLASHING
-    elif "esp32" in target:
+    # 3. ESP32 DEVKIT V1 COMPILATION & FLASHING
+    elif target in ("esp32", "esp32_devkit", "esp32_devkit_v1"):
         b_ok, b_msg, b_raw = await asyncio.to_thread(compiler.build_esp32, code)
         if not b_ok:
             return {
@@ -527,8 +524,37 @@ async def build_upload_endpoint(req: BuildUploadRequest):
             "port": port,
             "hardware_connected": True
         }
+
+    # 4. ALL OTHER SUPPORTED BOARDS (Arduino, RP2040, ESP32-S3/C3, ESP8266, Teensy, STM32F1/F4, Generic)
     else:
-        return {"success": False, "step": "unsupported", "message": f"Unsupported board type: {target}"}
+        b_ok, b_msg, b_raw = await asyncio.to_thread(compiler.build_universal_board, target, code)
+        if not b_ok:
+            return {
+                "success": False,
+                "step": "build",
+                "message": b_msg,
+                "raw_error": b_raw or b_msg
+            }
+
+        board_status = await asyncio.to_thread(detector.scan_once)
+        port = board_status.get("port")
+        if not board_status.get("connected") or not port or target == "generic_board":
+            return {
+                "success": True,
+                "step": "ready_to_upload",
+                "message": b_msg,
+                "hardware_connected": False
+            }
+
+        u_ok, u_msg, u_raw = await asyncio.to_thread(compiler.upload_universal_board, target, port)
+        return {
+            "success": u_ok,
+            "step": "run" if u_ok else "upload",
+            "message": u_msg,
+            "raw_error": u_raw,
+            "port": port,
+            "hardware_connected": True
+        }
 
 @app.post("/api/graphs/generate")
 async def generate_graphs_endpoint(req: GraphGenerateRequest):

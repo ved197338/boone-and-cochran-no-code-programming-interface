@@ -2,48 +2,55 @@
 
 **Version: 2.2.0** | **License: MIT**
 
-**Boone and Cochran — No-Code Programming Interface** is an open-source desktop application for programming and wiring microcontrollers without writing boilerplate code manually. Describe your hardware goal in plain English, and it generates parts lists, safe pin tables, firmware code, interactive board diagrams, and compiles & flashes connected boards over USB.
+**Boone and Cochran — No-Code Programming Interface** is an open-source, cross-platform desktop and CLI tool for programming and wiring microcontrollers. Describe your hardware goal in plain English to generate parts lists, pin maps, firmware code, and compile/flash directly to connected boards.
 
 ---
 
-## Supported Operating Systems
+## One-Click Installation & Download
 
-- **Linux Only**: Supported on **`.deb`** and **`.rpm`** based Linux distributions:
-  - **`.deb` Systems**: Ubuntu, Debian, Linux Mint, Pop!_OS, and related distributions.
-  - **`.rpm` Systems**: Fedora, Red Hat Enterprise Linux (RHEL), Rocky Linux, AlmaLinux, openSUSE.
+### Windows (One-Click)
+1. Download the repository ZIP or clone it, then double-click **[`install_windows.bat`](install_windows.bat)** (or run PowerShell one-liner below):
+```powershell
+irm https://raw.githubusercontent.com/ved197338/boone-and-cochran-no-code-programming-interface/main/install_windows.ps1 | iex
+```
+This sets up the Python environment, installs dependencies & CLI, and creates a **Boone and Cochran** Desktop shortcut.
+
+### Linux (`sudo` System-Wide Download & CLI)
+```bash
+curl -fsSL https://raw.githubusercontent.com/ved197338/boone-and-cochran-no-code-programming-interface/main/install_linux.sh | sudo bash
+```
+Then run `boone-cochran` from any terminal.
+
+### CLI Download & Usage (`pip` / `boone-cochran`)
+```bash
+pip install git+https://github.com/ved197338/boone-and-cochran-no-code-programming-interface.git
+
+boone-cochran launch
+boone-cochran boards
+boone-cochran status
+boone-cochran ask "Blink onboard LED every 500ms" --board arduino_uno --build --api-key YOUR_KEY --model gpt-4o-mini
+boone-cochran build --board esp32_devkit --file sketch.cpp
+```
 
 ---
 
 ## Supported Microcontroller Boards
 
-1. **STM32 Nucleo-L476RG** (ARM Cortex-M4 @ 80 MHz, 1024 KB Flash)
-2. **ESP32 DevKit V1** (30-Pin ESP-WROOM-32, 4 MB Flash)
+- **STM32**: STM32 Nucleo-L476RG, STM32F103C8T6 Blue Pill, STM32F411 Black Pill
+- **Espressif**: ESP32 DevKit V1, ESP32-S3 DevKitC-1, ESP32-C3 SuperMini, ESP8266 NodeMCU
+- **Arduino**: Arduino Uno R3, Arduino Mega 2560, Arduino Nano
+- **Raspberry Pi**: Raspberry Pi Pico (RP2040), Raspberry Pi Pico W
+- **PJRC**: Teensy 4.1
+- **Generic / Custom Board**: Any microcontroller target
 
 ---
 
 ## Key Features
 
-- **Natural-Language to Firmware**: Describe sensors, motors, pins, and logic in plain English.
-- **Visual Board Mapping**: Interactive vector diagrams of STM32 and ESP32 boards where assigned pins highlight clearly.
-- **Automatic Pin Selection & Hardware Guardrails**: Picks conflict-free pins and blocks dangerous pins (such as ESP32 SPI flash pins `GPIO6–11` or input-only pins `GPIO34–39` used as outputs, and protects STM32 `PA13`/`PA14` SWD debug pins).
-- **Automatic Board Detection**: Scans USB and serial ports (`BoardDetector`) to detect STM32 ST-Link or ESP32 USB-UART bridges automatically.
-- **One-Click Build and Upload**:
-  - **STM32**: Compiles with `arm-none-eabi-gcc` and uploads with `STM32_Programmer_CLI`.
-  - **ESP32**: Builds and uploads with PlatformIO / `esptool`.
-- **Local GGUF or Any External AI API**: Runs offline quantized GGUF models via `llama-cpp-python`, or connect any external model in **Settings → Inference & Model** (OpenAI-compatible, OpenRouter, Groq, Ollama, Anthropic, Google Gemini, or custom endpoints).
-- **Dynamic Graph & Telemetry Engine**: Captures live CSV serial telemetry and generates plots via NumPy and Matplotlib.
-- **Localhost Security Protocols**: Strict loopback binding (`127.0.0.1`), CORS origin restriction, security headers (CSP, `X-Frame-Options: DENY`, `nosniff`), `shell=False` subprocess execution, and clean child-process shutdown.
-
----
-
-## Quick Start
-
-```bash
-chmod +x launch.sh
-./launch.sh
-```
-
-Place a quantized GGUF model (e.g., `qwen2.5-coder-3b-instruct-q4_k_m.gguf`) in `./models/` or set `QWEN_MODEL_PATH` before launching.
+- **Local GGUF or Any External AI API**: Run local quantized GGUF models (`llama-cpp-python`) or connect any model in **Settings → Inference & Model** (OpenAI-compatible, OpenRouter, Groq, Ollama, Anthropic, Google Gemini, or custom APIs).
+- **Visual Pin Mapping & Hardware Guardrails**: Highlights assigned pins and blocks unsafe pins (SPI flash `GPIO6–11`, input-only `GPIO34–39` as outputs, STM32 SWD `PA13/PA14`).
+- **One-Click Build & Upload**: Compiles and flashes STM32 (`arm-none-eabi-gcc` / `STM32_Programmer_CLI`), ESP32 (`PlatformIO` / `esptool`), and Arduino/RP2040/Teensy/ESP8266 (`PlatformIO`).
+- **Dynamic Graph & Telemetry Engine**: Parses inline or USB serial CSV data and plots figures using NumPy and Matplotlib.
 
 ---
 

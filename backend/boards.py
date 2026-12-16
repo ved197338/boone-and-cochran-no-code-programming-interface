@@ -229,13 +229,226 @@ ESP32_BOARD = BoardDefinition(
     default_spi_mosi="GPIO23",
 )
 
+def _quick_pins(specs: List[tuple]) -> Dict[str, Pin]:
+    return {
+        name: Pin(name, label, caps, notes=note, voltage=volt, is_onboard_led=led)
+        for name, label, caps, note, volt, led in specs
+    }
+
+
 BOARDS: Dict[str, BoardDefinition] = {
     "stm32_l476rg": STM32_BOARD,
+    "stm32_bluepill": BoardDefinition(
+        board_id="stm32_bluepill",
+        name="STM32F103C8T6 Blue Pill",
+        chip="STM32F103C8T6 (ARM Cortex-M3 @ 72 MHz)",
+        flash="64 KB Flash",
+        ram="20 KB SRAM",
+        pins=_quick_pins([
+            ("PC13", "PC13 / Onboard LED", ["GPIO_OUT", "GPIO_IN"], "Active-low onboard LED", "3.3V", True),
+            ("PA0", "PA0 / ADC0", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / PWM", "3.3V", False),
+            ("PA9", "PA9 / TX1", ["GPIO_OUT", "UART_TX"], "USART1 TX", "5V Tolerant", False),
+            ("PA10", "PA10 / RX1", ["GPIO_IN", "UART_RX"], "USART1 RX", "5V Tolerant", False),
+            ("PB6", "PB6 / SCL1", ["GPIO_OUT", "I2C_SCL", "PWM"], "I2C1 Clock", "5V Tolerant", False),
+            ("PB7", "PB7 / SDA1", ["GPIO_OUT", "I2C_SDA", "PWM"], "I2C1 Data", "5V Tolerant", False),
+        ]),
+        onboard_led_pin="PC13",
+        default_i2c_scl="PB6",
+        default_i2c_sda="PB7",
+        default_uart_tx="PA9",
+        default_uart_rx="PA10",
+    ),
+    "stm32_f411": BoardDefinition(
+        board_id="stm32_f411",
+        name="STM32F411 Black Pill",
+        chip="STM32F411CEU6 (ARM Cortex-M4 @ 100 MHz)",
+        flash="512 KB Flash",
+        ram="128 KB SRAM",
+        pins=_quick_pins([
+            ("PC13", "PC13 / Onboard LED", ["GPIO_OUT", "GPIO_IN"], "Active-low onboard LED", "3.3V", True),
+            ("PA0", "PA0 / WKUP", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / User Key", "3.3V", False),
+            ("PB6", "PB6 / SCL1", ["GPIO_OUT", "I2C_SCL", "PWM"], "I2C1 Clock", "5V Tolerant", False),
+            ("PB7", "PB7 / SDA1", ["GPIO_OUT", "I2C_SDA", "PWM"], "I2C1 Data", "5V Tolerant", False),
+        ]),
+        onboard_led_pin="PC13",
+        default_i2c_scl="PB6",
+        default_i2c_sda="PB7",
+    ),
     "esp32_devkit": ESP32_BOARD,
+    "esp32_s3": BoardDefinition(
+        board_id="esp32_s3",
+        name="ESP32-S3 DevKitC-1",
+        chip="ESP32-S3 (Xtensa LX7 Dual-Core @ 240 MHz)",
+        flash="8 MB Flash",
+        ram="512 KB SRAM + PSRAM",
+        pins=_quick_pins([
+            ("GPIO48", "RGB LED", ["GPIO_OUT", "PWM"], "Addressable RGB LED", "3.3V", True),
+            ("GPIO8", "GPIO8 / SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "PWM"], "Default I2C SDA", "3.3V", False),
+            ("GPIO9", "GPIO9 / SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "PWM"], "Default I2C SCL", "3.3V", False),
+            ("GPIO4", "GPIO4 / ADC1", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / Digital", "3.3V", False),
+            ("GPIO5", "GPIO5 / ADC1", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / Digital", "3.3V", False),
+        ]),
+        onboard_led_pin="GPIO48",
+        default_i2c_scl="GPIO9",
+        default_i2c_sda="GPIO8",
+    ),
+    "esp32_c3": BoardDefinition(
+        board_id="esp32_c3",
+        name="ESP32-C3 SuperMini",
+        chip="ESP32-C3 (32-bit RISC-V @ 160 MHz)",
+        flash="4 MB Flash",
+        ram="400 KB SRAM",
+        pins=_quick_pins([
+            ("GPIO8", "GPIO8 / LED", ["GPIO_OUT", "I2C_SDA", "PWM"], "Onboard LED", "3.3V", True),
+            ("GPIO9", "GPIO9 / BOOT", ["GPIO_IN", "I2C_SCL"], "Boot / I2C SCL", "3.3V", False),
+            ("GPIO2", "GPIO2 / ADC", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / GPIO", "3.3V", False),
+            ("GPIO3", "GPIO3 / ADC", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog / GPIO", "3.3V", False),
+        ]),
+        onboard_led_pin="GPIO8",
+        default_i2c_scl="GPIO9",
+        default_i2c_sda="GPIO8",
+    ),
+    "esp8266_nodemcu": BoardDefinition(
+        board_id="esp8266_nodemcu",
+        name="ESP8266 NodeMCU",
+        chip="ESP8266EX (Tensilica L106 @ 80 MHz)",
+        flash="4 MB Flash",
+        ram="80 KB User RAM",
+        pins=_quick_pins([
+            ("D4", "D4 / GPIO2 (LED)", ["GPIO_OUT", "GPIO_IN", "PWM"], "Onboard Blue LED", "3.3V", True),
+            ("D1", "D1 / GPIO5 (SCL)", ["GPIO_OUT", "GPIO_IN", "I2C_SCL", "PWM"], "I2C Clock", "3.3V", False),
+            ("D2", "D2 / GPIO4 (SDA)", ["GPIO_OUT", "GPIO_IN", "I2C_SDA", "PWM"], "I2C Data", "3.3V", False),
+            ("A0", "A0 / ADC0", ["GPIO_IN", "ADC"], "Analog Input (0-1V / 3.3V divider)", "3.3V", False),
+        ]),
+        onboard_led_pin="D4",
+        default_i2c_scl="D1",
+        default_i2c_sda="D2",
+    ),
+    "arduino_uno": BoardDefinition(
+        board_id="arduino_uno",
+        name="Arduino Uno R3",
+        chip="ATmega328P (8-bit AVR @ 16 MHz)",
+        flash="32 KB Flash",
+        ram="2 KB SRAM",
+        pins=_quick_pins([
+            ("D13", "D13 / LED_BUILTIN", ["GPIO_OUT", "GPIO_IN", "SPI_SCK"], "Onboard LED", "5V", True),
+            ("D9", "D9 / PWM", ["GPIO_OUT", "GPIO_IN", "PWM"], "Timer1 PWM", "5V", False),
+            ("D10", "D10 / SS / PWM", ["GPIO_OUT", "GPIO_IN", "PWM", "SPI_CS"], "SPI CS / PWM", "5V", False),
+            ("A0", "A0", ["GPIO_IN", "GPIO_OUT", "ADC"], "10-bit Analog Input", "5V", False),
+            ("A4", "A4 / SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "ADC"], "I2C Data", "5V", False),
+            ("A5", "A5 / SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "ADC"], "I2C Clock", "5V", False),
+        ]),
+        onboard_led_pin="D13",
+        default_i2c_scl="A5",
+        default_i2c_sda="A4",
+    ),
+    "arduino_mega": BoardDefinition(
+        board_id="arduino_mega",
+        name="Arduino Mega 2560",
+        chip="ATmega2560 (8-bit AVR @ 16 MHz)",
+        flash="256 KB Flash",
+        ram="8 KB SRAM",
+        pins=_quick_pins([
+            ("D13", "D13 / LED_BUILTIN", ["GPIO_OUT", "GPIO_IN", "PWM"], "Onboard LED", "5V", True),
+            ("D20", "D20 / SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA"], "I2C Data", "5V", False),
+            ("D21", "D21 / SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL"], "I2C Clock", "5V", False),
+            ("A0", "A0", ["GPIO_IN", "GPIO_OUT", "ADC"], "Analog Input", "5V", False),
+        ]),
+        onboard_led_pin="D13",
+        default_i2c_scl="D21",
+        default_i2c_sda="D20",
+    ),
+    "arduino_nano": BoardDefinition(
+        board_id="arduino_nano",
+        name="Arduino Nano",
+        chip="ATmega328P (8-bit AVR @ 16 MHz)",
+        flash="32 KB Flash",
+        ram="2 KB SRAM",
+        pins=_quick_pins([
+            ("D13", "D13 / LED_BUILTIN", ["GPIO_OUT", "GPIO_IN", "SPI_SCK"], "Onboard LED", "5V", True),
+            ("A4", "A4 / SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "ADC"], "I2C Data", "5V", False),
+            ("A5", "A5 / SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "ADC"], "I2C Clock", "5V", False),
+            ("A0", "A0", ["GPIO_IN", "GPIO_OUT", "ADC"], "Analog Input", "5V", False),
+        ]),
+        onboard_led_pin="D13",
+        default_i2c_scl="A5",
+        default_i2c_sda="A4",
+    ),
+    "rp2040_pico": BoardDefinition(
+        board_id="rp2040_pico",
+        name="Raspberry Pi Pico (RP2040)",
+        chip="RP2040 (Dual ARM Cortex-M0+ @ 133 MHz)",
+        flash="2 MB QSPI Flash",
+        ram="264 KB SRAM",
+        pins=_quick_pins([
+            ("GP25", "GP25 / Onboard LED", ["GPIO_OUT", "PWM"], "Onboard Green LED", "3.3V", True),
+            ("GP0", "GP0 / UART0 TX", ["GPIO_OUT", "UART_TX", "I2C_SDA", "PWM"], "UART0 TX", "3.3V", False),
+            ("GP1", "GP1 / UART0 RX", ["GPIO_IN", "UART_RX", "I2C_SCL", "PWM"], "UART0 RX", "3.3V", False),
+            ("GP4", "GP4 / I2C0 SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "PWM"], "I2C0 Data", "3.3V", False),
+            ("GP5", "GP5 / I2C0 SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "PWM"], "I2C0 Clock", "3.3V", False),
+            ("GP26", "GP26 / ADC0", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "12-bit Analog Input", "3.3V", False),
+        ]),
+        onboard_led_pin="GP25",
+        default_i2c_scl="GP5",
+        default_i2c_sda="GP4",
+        default_uart_tx="GP0",
+        default_uart_rx="GP1",
+    ),
+    "rp2040_pico_w": BoardDefinition(
+        board_id="rp2040_pico_w",
+        name="Raspberry Pi Pico W",
+        chip="RP2040 + CYW43439 Wi-Fi (Dual Cortex-M0+ @ 133 MHz)",
+        flash="2 MB QSPI Flash",
+        ram="264 KB SRAM",
+        pins=_quick_pins([
+            ("WL_GPIO0", "LED (Wi-Fi Chip)", ["GPIO_OUT"], "Onboard LED via CYW43", "3.3V", True),
+            ("GP4", "GP4 / I2C0 SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "PWM"], "I2C0 Data", "3.3V", False),
+            ("GP5", "GP5 / I2C0 SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "PWM"], "I2C0 Clock", "3.3V", False),
+            ("GP26", "GP26 / ADC0", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "12-bit Analog Input", "3.3V", False),
+        ]),
+        onboard_led_pin="WL_GPIO0",
+        default_i2c_scl="GP5",
+        default_i2c_sda="GP4",
+    ),
+    "teensy_41": BoardDefinition(
+        board_id="teensy_41",
+        name="Teensy 4.1",
+        chip="i.MX RT1062 (ARM Cortex-M7 @ 600 MHz)",
+        flash="8 MB Flash",
+        ram="1024 KB RAM",
+        pins=_quick_pins([
+            ("13", "Pin 13 / LED", ["GPIO_OUT", "PWM", "SPI_SCK"], "Onboard Orange LED", "3.3V", True),
+            ("18", "Pin 18 / SDA0", ["GPIO_IN", "GPIO_OUT", "I2C_SDA", "ADC"], "Wire SDA", "3.3V", False),
+            ("19", "Pin 19 / SCL0", ["GPIO_IN", "GPIO_OUT", "I2C_SCL", "ADC"], "Wire SCL", "3.3V", False),
+            ("A0", "Pin 14 / A0", ["GPIO_IN", "GPIO_OUT", "ADC", "PWM"], "Analog Input", "3.3V", False),
+        ]),
+        onboard_led_pin="13",
+        default_i2c_scl="19",
+        default_i2c_sda="18",
+    ),
+    "generic_board": BoardDefinition(
+        board_id="generic_board",
+        name="Generic / Custom Board",
+        chip="Universal MCU / Embedded Target",
+        flash="Custom Flash",
+        ram="Custom SRAM",
+        pins=_quick_pins([
+            ("LED_BUILTIN", "LED_BUILTIN", ["GPIO_OUT"], "Onboard Status LED", "3.3V/5V", True),
+            ("GPIO_SDA", "I2C SDA", ["GPIO_IN", "GPIO_OUT", "I2C_SDA"], "I2C Data", "3.3V/5V", False),
+            ("GPIO_SCL", "I2C SCL", ["GPIO_IN", "GPIO_OUT", "I2C_SCL"], "I2C Clock", "3.3V/5V", False),
+        ]),
+        onboard_led_pin="LED_BUILTIN",
+    ),
 }
 
+
 def get_board(board_id: str) -> BoardDefinition:
-    if board_id in BOARDS:
-        return BOARDS[board_id]
-    return STM32_BOARD
+    bid = (board_id or "").lower().strip()
+    if bid in BOARDS:
+        return BOARDS[bid]
+    if "esp32" in bid:
+        return BOARDS["esp32_devkit"]
+    if "stm32" in bid:
+        return BOARDS["stm32_l476rg"]
+    return BOARDS["generic_board"]
 

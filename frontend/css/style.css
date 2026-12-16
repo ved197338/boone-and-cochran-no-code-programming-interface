@@ -1903,6 +1903,20 @@ p code, li code {
   color: var(--mono-black);
 }
 
+.board-select {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--mono-200);
+  padding: 4px 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mono-black);
+  cursor: pointer;
+  outline: none;
+  max-width: 170px;
+}
+
 .settings-select {
   padding: 6px 10px;
   border-radius: 6px;
@@ -2070,292 +2084,15 @@ p code, li code {
 }
 
 /* -------------------------------------------------------------
- * BUILD MODE: TESLA CYBERCAB GOLD TEXT TRANSITION THEME
- * Keeps original white background; smoothly transitions all text to
- * Tesla Cybercab metallic gold, with zero borders/boxes EXCEPT input.
+ * BUILD MODE: MONOCHROME BLACK ACTIVE STYLING
  * ------------------------------------------------------------- */
-:root {
-  --cybercab-gold: #9E7415;
-  --cybercab-gold-bright: #C59B27;
-  --cybercab-gold-muted: #7F5F14;
-  --cybercab-gold-dim: #B5994E;
-}
-
-html,
-body,
-.app-container,
-.chat-workspace,
-.app-header,
-.chat-scroll,
-.input-container,
-.input-form,
-.brand-title,
-.creator-tag,
-.board-switcher,
-.board-switch-btn,
-.hardware-status,
-.toggle-sideboard-btn,
-.header-icon-btn,
-.empty-title,
-.chat-textarea,
-.build-mode-btn,
-.send-button,
-.user-bubble,
-.assistant-content,
-.assistant-meta,
-.assistant-footer,
-.msg-action-btn,
-.thought-container,
-.code-wrapper,
-.code-header,
-.chat-action-card,
-.chat-pipeline-steps,
-.step-review-card,
-.sideboard,
-.board-visual-card,
-.board-vector-viewport,
-.board-pin-inspector,
-.comp-item,
-.pin-item,
-.board-specs-card,
-.safety-card {
-  transition:
-    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.chat-workspace::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(197, 155, 39, 0.12) 0%, rgba(197, 155, 39, 0.03) 40%, rgba(255, 255, 255, 0) 72%);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 0;
-}
-
-.chat-workspace > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes cybercabEntrance {
-  0% {
-    opacity: 0.72;
-    transform: translateY(4px);
-    filter: brightness(1.12);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-    filter: brightness(1);
-  }
-}
-
-body.build-mode-active,
-body.build-mode-active .app-container,
-body.build-mode-active .chat-workspace,
-body.build-mode-active .app-header,
-body.build-mode-active .chat-scroll,
-body.build-mode-active .input-container,
-body.build-mode-active .sideboard,
-body.build-mode-active .sideboard-header,
-body.build-mode-active .sideboard-body {
-  background-color: var(--bg-primary);
-  color: var(--cybercab-gold);
-}
-
-body.build-mode-active .chat-workspace::before {
-  opacity: 1;
-}
-
-body.build-mode-active .empty-title,
-body.build-mode-active .brand-title {
-  color: var(--cybercab-gold-bright);
-  text-shadow: 0 0 24px rgba(197, 155, 39, 0.22);
-  animation: cybercabEntrance 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Remove ALL borders and boxes in Build Mode except .input-form */
-body.build-mode-active .app-header,
-body.build-mode-active .creator-tag,
-body.build-mode-active .board-switcher,
-body.build-mode-active .board-switch-btn,
-body.build-mode-active .board-switch-btn.active,
-body.build-mode-active .hardware-status,
-body.build-mode-active .toggle-sideboard-btn,
-body.build-mode-active .header-icon-btn,
-body.build-mode-active .user-bubble,
-body.build-mode-active .assistant-footer,
-body.build-mode-active .thought-container,
-body.build-mode-active .code-wrapper,
-body.build-mode-active .code-header,
-body.build-mode-active .chat-action-card,
-body.build-mode-active .chat-pipeline-steps,
-body.build-mode-active .pipeline-step-icon,
-body.build-mode-active .chat-btn,
-body.build-mode-active .step-review-card,
-body.build-mode-active .step-review-badge,
-body.build-mode-active .step-review-input,
-body.build-mode-active .step-review-btn,
-body.build-mode-active .build-mode-btn,
-body.build-mode-active .build-mode-btn.active,
-body.build-mode-active .sideboard,
-body.build-mode-active .board-visual-card,
-body.build-mode-active .board-vector-viewport,
-body.build-mode-active .board-pin-inspector,
-body.build-mode-active .components-count-badge,
-body.build-mode-active .pins-count-badge,
-body.build-mode-active .comp-item,
-body.build-mode-active .comp-spec,
-body.build-mode-active .pin-item,
-body.build-mode-active .pin-tag,
-body.build-mode-active .board-specs-card,
-body.build-mode-active .safety-card,
-body.build-mode-active .safety-card.warning,
-body.build-mode-active table,
-body.build-mode-active th,
-body.build-mode-active td,
-body.build-mode-active tr:nth-child(even) {
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-body.build-mode-active .user-bubble {
-  padding: 6px 0;
-  border-radius: 0;
-  color: var(--cybercab-gold-bright);
-  font-weight: 500;
-}
-
-body.build-mode-active .creator-tag,
-body.build-mode-active .hardware-status,
-body.build-mode-active .assistant-meta,
-body.build-mode-active .thinking-elapsed,
-body.build-mode-active .board-visual-mode,
-body.build-mode-active .components-section-title,
-body.build-mode-active .pins-section-title,
-body.build-mode-active .specs-title,
-body.build-mode-active .specs-key,
-body.build-mode-active .comp-purpose,
-body.build-mode-active .pin-detail,
-body.build-mode-active .inspector-meta,
-body.build-mode-active .inspector-hint,
-body.build-mode-active .sideboard-badge {
-  color: var(--cybercab-gold-muted);
-}
-
-body.build-mode-active .board-switch-btn {
-  color: var(--cybercab-gold-dim);
-}
-
-body.build-mode-active .board-switch-btn.active,
-body.build-mode-active .board-switch-btn:hover,
-body.build-mode-active .toggle-sideboard-btn,
-body.build-mode-active .header-icon-btn,
-body.build-mode-active .sideboard-heading,
-body.build-mode-active .sideboard-close,
-body.build-mode-active .board-visual-label,
-body.build-mode-active .comp-name,
-body.build-mode-active .pin-name,
-body.build-mode-active .pin-tag,
-body.build-mode-active .specs-val,
-body.build-mode-active .inspector-title,
-body.build-mode-active .assistant-content,
-body.build-mode-active .assistant-content h1,
-body.build-mode-active .assistant-content h2,
-body.build-mode-active .assistant-content h3,
-body.build-mode-active th,
-body.build-mode-active td,
-body.build-mode-active pre,
-body.build-mode-active p code,
-body.build-mode-active li code,
-body.build-mode-active .code-btn,
-body.build-mode-active .msg-action-btn,
-body.build-mode-active .thought-indicator,
-body.build-mode-active .thought-step,
-body.build-mode-active .thought-step.completed .thought-step-icon,
-body.build-mode-active .thought-step.active .thought-step-icon,
-body.build-mode-active .chat-action-meta,
-body.build-mode-active .chat-target-tag,
-body.build-mode-active .pipeline-step,
-body.build-mode-active .pipeline-step.active,
-body.build-mode-active .pipeline-step.completed,
-body.build-mode-active .pipeline-step-icon,
-body.build-mode-active .chat-btn,
-body.build-mode-active .chat-action-status,
-body.build-mode-active .pipeline-log-toggle,
-body.build-mode-active .step-review-title,
-body.build-mode-active .step-review-badge,
-body.build-mode-active .step-review-btn,
-body.build-mode-active .safety-title,
-body.build-mode-active .safety-msg {
-  color: var(--cybercab-gold);
-}
-
-body.build-mode-active .board-switch-btn.active .board-switch-dot,
-body.build-mode-active .status-dot.connected,
-body.build-mode-active .ai-bars span,
-body.build-mode-active .thought-spinner {
-  background-color: var(--cybercab-gold-bright);
-}
-
-body.build-mode-active .status-dot.disconnected,
-body.build-mode-active .board-switch-dot {
-  background-color: var(--cybercab-gold-dim);
-}
-
-/* ONLY the input box retains a crisp Cybercab border & box */
-body.build-mode-active .input-form {
-  background-color: #FCFBF7;
-  border: 1px solid rgba(197, 155, 39, 0.55);
-  box-shadow: 0 4px 22px rgba(197, 155, 39, 0.14);
-}
-
-body.build-mode-active .input-form:focus-within {
-  border-color: var(--cybercab-gold-bright);
-  box-shadow: 0 6px 28px rgba(197, 155, 39, 0.24);
-}
-
-body.build-mode-active .chat-textarea {
-  color: var(--cybercab-gold);
-  caret-color: var(--cybercab-gold-bright);
-}
-
-body.build-mode-active .chat-textarea::placeholder,
-body.build-mode-active .step-review-input::placeholder {
-  color: var(--cybercab-gold-dim);
-}
-
 body.build-mode-active .build-mode-btn.active {
-  color: var(--cybercab-gold-bright);
-  text-shadow: 0 0 12px rgba(197, 155, 39, 0.28);
-}
-
-body.build-mode-active .send-button {
-  background-color: var(--cybercab-gold-bright);
+  background-color: #000000;
   color: #FFFFFF;
+  border-color: #000000;
 }
 
-body.build-mode-active .send-button:disabled {
-  background-color: rgba(197, 155, 39, 0.35);
+body.build-mode-active .send-button:not(:disabled) {
+  background-color: #000000;
   color: #FFFFFF;
-}
-
-body.build-mode-active .send-button:not(:disabled):hover {
-  background-color: var(--cybercab-gold);
-}
-
-body.build-mode-active .step-review-input {
-  color: var(--cybercab-gold);
-}
-
-body.build-mode-active ::-webkit-scrollbar-thumb {
-  background: rgba(197, 155, 39, 0.28);
 }

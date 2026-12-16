@@ -1,46 +1,68 @@
 #!/usr/bin/env python3
 """
-Boone and Cochran No-Code Programming Interface — Pure Native Desktop Application
-Starts the local backend server as an attached child subprocess.
-Opens the native GTK3 + WebKit2 window.
-When the window is closed, immediately terminates the child backend subprocess
-and exits completely. No background servers linger.
+Boone and Cochran No-Code Programming Interface — Cross-Platform Desktop Launcher
+Starts the local FastAPI backend and opens a native GTK3/WebKit2 window on Linux
+or a standalone App window / browser view on Windows and macOS.
 """
 
-import sys
-import os
-import signal
-import time
-import subprocess
 import atexit
-import urllib.request
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
 import urllib.error
+import urllib.request
+import webbrowser
 from pathlib import Path
-
-# If not running under system Python with GTK3/WebKit2, re-exec with /usr/bin/python3
-if sys.executable != "/usr/bin/python3":
-    os.execv("/usr/bin/python3", ["/usr/bin/python3"] + sys.argv)
-
-import gi
-gi.require_version('Gtk', '3.0')
-gi.require_version('WebKit2', '4.1')
-from gi.repository import Gtk, WebKit2, Gdk, GdkPixbuf, GLib
 
 PROJECT_DIR = Path(__file__).resolve().parent
 __version__ = "2.2.0"
 ICON_PATH = PROJECT_DIR / "frontend" / "assets" / "icon.png"
-VENV_PYTHON = "python"
 APP_PORT = int(os.environ.get("BOONE_PORT", "8889"))
 APP_URL = f"http://127.0.0.1:{APP_PORT}"
 
+# Detect virtualenv python if available, else current interpreter
+_VENV_WIN = PROJECT_DIR / ".venv" / "Scripts" / "python.exe"
+_VENV_NIX = PROJECT_DIR / ".venv" / "bin" / "python"
+if _VENV_WIN.exists():
+    BACKEND_PYTHON = str(_VENV_WIN)
+elif _VENV_NIX.exists():
+    BACKEND_PYTHON = str(_VENV_NIX)
+else:
+    BACKEND_PYTHON = sys.executable
+
+# Try native GTK3 + WebKit2 on Linux
+HAS_GTK = False
+if sys.platform.startswith("linux"):
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("WebKit2", "4.1")
+        from gi.repository import Gtk, WebKit2, Gdk, GdkPixbuf, GLib
+        HAS_GTK = True
+    except Exception:
+        if sys.executable != "/usr/bin/python3" and os.path.exists("/usr/bin/python3"):
+            try:
+                chk = subprocess.run(
+                    ["/usr/bin/python3", "-c", "import gi; gi.require_version('WebKit2','4.1')"],
+                    capture_output=True,
+                )
+                if chk.returncode == 0:
+                    os.execv("/usr/bin/python3", ["/usr/bin/python3"] + sys.argv)
+            except Exception:
+                pass
+
 backend_proc = None
+
 
 def stop_backend():
     global backend_proc
     if backend_proc is not None:
         try:
             backend_proc.terminate()
-            backend_proc.wait(timeout=1.0)
+            backend_proc.wait(timeout=1.5)
         except Exception:
             try:
                 backend_proc.kill()
@@ -53,18 +75,19 @@ def stop_backend():
             f"{APP_URL}/api/shutdown",
             data=b"{}",
             headers={"Content-Type": "application/json"},
-            method="POST"
+            method="POST",
         )
         with urllib.request.urlopen(req, timeout=0.5):
             pass
     except Exception:
         pass
 
+
 atexit.register(stop_backend)
+
 
 def start_backend():
     global backend_proc
-    # Check if backend is already responding
     try:
         with urllib.request.urlopen(f"{APP_URL}/api/status", timeout=0.5) as resp:
             if resp.status == 200:
@@ -73,10 +96,11 @@ def start_backend():
         pass
 
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(PROJECT_DIR) + ":" + env.get("PYTHONPATH", "")
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{PROJECT_DIR}{os.pathsep}{existing_pp}" if existing_pp else str(PROJECT_DIR)
     backend_proc = subprocess.Popen(
         [
-            VENV_PYTHON,
+            BACKEND_PYTHON,
             "-m",
             "uvicorn",
             "backend.server:app",
@@ -85,16 +109,15 @@ def start_backend():
             "--port",
             str(APP_PORT),
             "--log-level",
-            "warning"
+            "warning",
         ],
         cwd=str(PROJECT_DIR),
         env=env,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL
+        stderr=subprocess.DEVNULL,
     )
 
-    # Wait for backend readiness
-    for _ in range(40):
+    for _ in range(50):
         try:
             with urllib.request.urlopen(f"{APP_URL}/api/status", timeout=0.3) as resp:
                 if resp.status == 200:
@@ -102,84 +125,109 @@ def start_backend():
         except Exception:
             time.sleep(0.15)
 
-class BooneCochranWindow(Gtk.Window):
-    def __init__(self):
-        super().__init__(title="Boone and Cochran No-Code Programming Interface")
-        GLib.set_prgname("boone-cochran-nocode")
-        GLib.set_application_name("Boone and Cochran No-Code Programming Interface")
-        
-        self.set_default_size(1260, 840)
-        self.set_position(Gtk.WindowPosition.CENTER)
-        self.is_fullscreen = False
 
-        if ICON_PATH.exists():
-            try:
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(ICON_PATH))
-                self.set_icon(pixbuf)
-                Gtk.Window.set_default_icon(pixbuf)
-            except Exception:
-                pass
+if HAS_GTK:
+    class BooneCochranWindow(Gtk.Window):
+        def __init__(self):
+            super().__init__(title="Boone and Cochran No-Code Programming Interface")
+            GLib.set_prgname("boone-cochran-nocode")
+            GLib.set_application_name("Boone and Cochran No-Code Programming Interface")
 
-        # Disable WebKit disk caching so updates always appear immediately
-        web_context = WebKit2.WebContext.get_default()
-        web_context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
-        web_context.clear_cache()
+            self.set_default_size(1260, 840)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            self.is_fullscreen = False
 
-        web_settings = WebKit2.Settings()
-        web_settings.set_enable_developer_extras(True)
-        web_settings.set_enable_smooth_scrolling(True)
-        web_settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
+            if ICON_PATH.exists():
+                try:
+                    pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(ICON_PATH))
+                    self.set_icon(pixbuf)
+                    Gtk.Window.set_default_icon(pixbuf)
+                except Exception:
+                    pass
 
-        self.webview = WebKit2.WebView()
-        self.webview.set_settings(web_settings)
-        self.add(self.webview)
+            web_context = WebKit2.WebContext.get_default()
+            web_context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
+            web_context.clear_cache()
 
-        self.connect("destroy", self.on_destroy)
-        self.connect("delete-event", self.on_delete_event)
-        self.connect("key-press-event", self.on_key_press)
+            web_settings = WebKit2.Settings()
+            web_settings.set_enable_developer_extras(True)
+            web_settings.set_enable_smooth_scrolling(True)
+            web_settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
 
-        self.webview.load_uri(APP_URL)
+            self.webview = WebKit2.WebView()
+            self.webview.set_settings(web_settings)
+            self.add(self.webview)
 
-    def on_key_press(self, widget, event):
-        if event.keyval == Gdk.KEY_F11:
-            if self.is_fullscreen:
+            self.connect("destroy", self.on_destroy)
+            self.connect("delete-event", self.on_delete_event)
+            self.connect("key-press-event", self.on_key_press)
+            self.webview.load_uri(APP_URL)
+
+        def on_key_press(self, widget, event):
+            if event.keyval == Gdk.KEY_F11:
+                self.unfullscreen() if self.is_fullscreen else self.fullscreen()
+                self.is_fullscreen = not self.is_fullscreen
+                return True
+            if event.keyval == Gdk.KEY_Escape and self.is_fullscreen:
                 self.unfullscreen()
                 self.is_fullscreen = False
-            else:
-                self.fullscreen()
-                self.is_fullscreen = True
-            return True
-        elif event.keyval == Gdk.KEY_Escape and self.is_fullscreen:
-            self.unfullscreen()
-            self.is_fullscreen = False
-            return True
-        return False
+                return True
+            return False
 
-    def on_delete_event(self, widget, event):
-        stop_backend()
-        return False
+        def on_delete_event(self, widget, event):
+            stop_backend()
+            return False
 
-    def on_destroy(self, widget):
-        stop_backend()
-        Gtk.main_quit()
-        os._exit(0)
+        def on_destroy(self, widget):
+            stop_backend()
+            Gtk.main_quit()
+            os._exit(0)
+
+
+def _open_app_window_fallback():
+    """Opens Chrome/Edge in standalone --app mode on Windows/macOS, or default browser."""
+    candidates = [
+        shutil.which("msedge"),
+        shutil.which("chrome"),
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    ]
+    for exe in candidates:
+        if exe and os.path.exists(exe):
+            proc = subprocess.Popen([exe, f"--app={APP_URL}", "--window-size=1260,840"])
+            proc.wait()
+            return
+    webbrowser.open(APP_URL)
+    print(f"Boone and Cochran running at {APP_URL} (Press Ctrl+C to quit)")
+    if backend_proc is not None:
+        backend_proc.wait()
+
 
 def main():
     start_backend()
 
     def sig_handler(sig, frame):
         stop_backend()
-        Gtk.main_quit()
+        if HAS_GTK:
+            Gtk.main_quit()
         os._exit(0)
 
     signal.signal(signal.SIGINT, sig_handler)
-    signal.signal(signal.SIGTERM, sig_handler)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, sig_handler)
 
-    win = BooneCochranWindow()
-    win.show_all()
-    Gtk.main()
+    if HAS_GTK:
+        win = BooneCochranWindow()
+        win.show_all()
+        Gtk.main()
+    else:
+        _open_app_window_fallback()
+
     stop_backend()
     os._exit(0)
+
 
 if __name__ == "__main__":
     main()

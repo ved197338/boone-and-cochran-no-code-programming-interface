@@ -12,7 +12,10 @@ import threading
 from pathlib import Path
 from typing import Generator, Dict, Any, List, Optional
 
-import llama_cpp
+try:
+    import llama_cpp
+except ImportError:
+    llama_cpp = None
 from backend.hardware_guardrails import HardwareGuardrails
 
 UPGRADED_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qwen2.5-coder-3b-instruct-q4_k_m.gguf"
@@ -26,8 +29,35 @@ else:
     MODEL_PATH = FALLBACK_MODEL_PATH
 
 def get_system_prompt_for_board(board_id: Optional[str] = None, build_mode: bool = False) -> str:
-    target = "esp32" if board_id and "esp32" in board_id.lower() else "stm32"
-    board_label = "ESP32 DevKit V1 (30-pin, Xtensa LX6 Dual-Core @ 240MHz, Arduino C++, onboard LED GPIO2, boot GPIO0)" if target == "esp32" else "STM32 Nucleo-L476RG (ARM Cortex-M4 @ 80MHz, Baremetal C HAL, onboard LED PA5, user button PC13)"
+    bid = (board_id or "stm32_l476rg").lower()
+    if "esp32_s3" in bid:
+        target, board_label = "esp32", "ESP32-S3 DevKitC-1 (Xtensa LX7 Dual-Core @ 240MHz, Arduino C++, onboard RGB GPIO48)"
+    elif "esp32_c3" in bid:
+        target, board_label = "esp32", "ESP32-C3 SuperMini (RISC-V @ 160MHz, Arduino C++, onboard LED GPIO8)"
+    elif "esp32" in bid:
+        target, board_label = "esp32", "ESP32 DevKit V1 (30-pin, Xtensa LX6 Dual-Core @ 240MHz, Arduino C++, onboard LED GPIO2, boot GPIO0)"
+    elif "esp8266" in bid:
+        target, board_label = "arduino", "ESP8266 NodeMCU (Tensilica L106 @ 80MHz, Arduino C++, onboard LED D4/GPIO2)"
+    elif "arduino_mega" in bid:
+        target, board_label = "arduino", "Arduino Mega 2560 (ATmega2560 @ 16MHz, 54 digital pins, 16 analog pins, onboard LED 13)"
+    elif "arduino_nano" in bid:
+        target, board_label = "arduino", "Arduino Nano (ATmega328P @ 16MHz, Arduino C++, onboard LED 13)"
+    elif "arduino" in bid:
+        target, board_label = "arduino", "Arduino Uno R3 (ATmega328P @ 16MHz, Arduino C++, onboard LED 13)"
+    elif "rp2040_pico_w" in bid:
+        target, board_label = "arduino", "Raspberry Pi Pico W (RP2040 Dual Cortex-M0+ @ 133MHz + CYW43439 Wi-Fi, Arduino/C++ or MicroPython)"
+    elif "rp2040" in bid or "pico" in bid:
+        target, board_label = "arduino", "Raspberry Pi Pico (RP2040 Dual Cortex-M0+ @ 133MHz, onboard LED GP25)"
+    elif "teensy" in bid:
+        target, board_label = "arduino", "Teensy 4.1 (ARM Cortex-M7 @ 600MHz, Arduino/Teensyduino C++, onboard LED 13)"
+    elif "bluepill" in bid or "f103" in bid:
+        target, board_label = "stm32", "STM32F103C8T6 Blue Pill (ARM Cortex-M3 @ 72MHz, C HAL, onboard LED PC13)"
+    elif "f411" in bid or "blackpill" in bid:
+        target, board_label = "stm32", "STM32F411CEU6 Black Pill (ARM Cortex-M4 @ 100MHz, C HAL, onboard LED PC13)"
+    elif "generic" in bid:
+        target, board_label = "generic", "Generic / Custom Microcontroller Board (Universal Embedded C/C++ or MicroPython)"
+    else:
+        target, board_label = "stm32", "STM32 Nucleo-L476RG (ARM Cortex-M4 @ 80MHz, Baremetal C HAL, onboard LED PA5, user button PC13)"
 
     if not build_mode:
         return f"""You are Boone and Cochran No-Code Programming Interface, a friendly, helpful embedded systems assistant.
@@ -60,6 +90,26 @@ ESP32 CODE RULES (CRITICAL):
 - For PWM speed control, use analogWrite(pin, 0..255) (never ledcSetup/ledcAttachPin).
 - For L298N DC motor control: use ENA (PWM speed via analogWrite), IN1, and IN2 (Forward: IN1 HIGH, IN2 LOW; Reverse: IN1 LOW, IN2 HIGH; Stop: IN1 LOW, IN2 LOW, analogWrite(ENA, 0)).
 - Place complete working code inside a ```cpp code block.
+
+OUTPUT FORMAT (ALWAYS INCLUDE ALL 4 SECTIONS):
+1. Circuit Overview (1-2 short sentences).
+2. Required Components (Bill of Materials):
+| Component | Specifications / Quantity | Purpose |
+| --- | --- | --- |
+3. Pin Configuration:
+| Pin | Function | Connects To | Voltage / Notes |
+| --- | --- | --- | --- |
+4. Complete working code inside a ```cpp code block."""
+
+    elif target in ("arduino", "generic"):
+        return f"""You are Boone and Cochran No-Code Programming Interface, an autonomous embedded systems assistant for {board_label}.
+
+FIRMWARE ARCHITECTURE: Clean Arduino C++ (setup(), loop()) or standard portable embedded C/C++ appropriate for {board_label}.
+
+CRITICAL COMMUNICATION RULES:
+1. Speak in plain, simple, everyday English like a helpful human engineer.
+2. Never invent pins that do not exist on {board_label}. Clearly mark voltage levels (3.3V vs 5V).
+3. Place complete working code inside a ```cpp code block.
 
 OUTPUT FORMAT (ALWAYS INCLUDE ALL 4 SECTIONS):
 1. Circuit Overview (1-2 short sentences).
@@ -578,7 +628,7 @@ class QwenEngine:
     _lock = threading.Lock()
 
     def __init__(self):
-        self._llm: Optional[llama_cpp.Llama] = None
+        self._llm: Optional[Any] = None
         self._is_loaded = False
         self._loading = False
         self._load_error: Optional[str] = None
@@ -604,6 +654,9 @@ class QwenEngine:
         with self._lock:
             if self._is_loaded and self._llm is not None:
                 return True
+            if llama_cpp is None:
+                self._load_error = "llama-cpp-python is not installed (configure External AI API in Settings or install llama-cpp-python)"
+                return False
             if not MODEL_PATH.exists():
                 self._load_error = f"Model file not found at {MODEL_PATH}"
                 print(f"[QwenEngine] {self._load_error}")

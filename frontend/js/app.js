@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Board Switcher Header Buttons
   const btnStm32 = document.getElementById("btnStm32");
   const btnEsp32 = document.getElementById("btnEsp32");
+  const allBoardsSelect = document.getElementById("allBoardsSelect");
 
   // Hardware Status Indicator & Header Actions
   const hardwarePill = document.getElementById("hardwarePill");
@@ -404,28 +405,69 @@ document.addEventListener("DOMContentLoaded", () => {
   // -------------------------------------------------------------
   // Board Switcher (STM32 vs ESP32)
   // -------------------------------------------------------------
+  function getApiBoardId() {
+    if (activeBoard === "stm32") return "stm32_l476rg";
+    if (activeBoard === "esp32") return "esp32_devkit";
+    return activeBoard;
+  }
+
   function selectBoard(boardId, fromUser = false) {
     if (fromUser) {
       userSelectedBoard = true;
     }
-    activeBoard = boardId === "esp32" ? "esp32" : "stm32";
+    const norm = (boardId || "stm32").toLowerCase();
+    if (norm === "stm32" || norm === "stm32_l476rg") activeBoard = "stm32";
+    else if (norm === "esp32" || norm === "esp32_devkit" || norm === "esp32_devkit_v1") activeBoard = "esp32";
+    else activeBoard = norm;
 
-    if (activeBoard === "esp32") {
-      btnEsp32.classList.add("active");
-      btnStm32.classList.remove("active");
-    } else {
-      btnStm32.classList.add("active");
-      btnEsp32.classList.remove("active");
+    btnStm32.classList.toggle("active", activeBoard === "stm32");
+    btnEsp32.classList.toggle("active", activeBoard === "esp32");
+    if (allBoardsSelect) {
+      allBoardsSelect.value = getApiBoardId();
     }
 
-    updateBoardSpecs(activeBoard);
-    renderSingleVisualBoard(activeBoard, currentPins);
-    renderConfiguredPins(currentPins);
-    checkHardwareStatus();
+    ensureBoardInDb(getApiBoardId()).then(() => {
+      updateBoardSpecs(activeBoard);
+      renderSingleVisualBoard(activeBoard, currentPins);
+      renderConfiguredPins(currentPins);
+      checkHardwareStatus();
+    });
+  }
+
+  async function ensureBoardInDb(apiBid) {
+    const key = apiBid === "stm32_l476rg" ? "stm32" : (apiBid === "esp32_devkit" ? "esp32" : apiBid);
+    if (BOARD_DB[key]) return;
+    try {
+      const res = await fetch("/api/board_pins/" + encodeURIComponent(apiBid));
+      if (!res.ok) return;
+      const d = await res.json();
+      const pins = (d.pins || []).map(p => ({
+        id: p.name,
+        label: p.label || p.name,
+        volt: p.voltage || "3.3V",
+        type: p.is_onboard_led ? "led" : (p.is_onboard_button ? "btn" : "gpio"),
+        note: p.notes || ""
+      }));
+      const mid = Math.ceil(pins.length / 2);
+      BOARD_DB[key] = {
+        name: d.name || apiBid,
+        chip: d.chip || apiBid,
+        specs: "Programmable Target",
+        interface: "USB / PlatformIO / Vendor CLI",
+        badge: d.name || apiBid,
+        pinsLeft: pins.slice(0, mid),
+        pinsRight: pins.slice(mid)
+      };
+    } catch {
+      // Ignore transient network errors
+    }
   }
 
   btnStm32.addEventListener("click", () => selectBoard("stm32", true));
   btnEsp32.addEventListener("click", () => selectBoard("esp32", true));
+  if (allBoardsSelect) {
+    allBoardsSelect.addEventListener("change", () => selectBoard(allBoardsSelect.value, true));
+  }
 
   // -------------------------------------------------------------
   // Hardware Status Detection
@@ -870,7 +912,7 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: conversation,
-          board_id: activeBoard === "esp32" ? "esp32_devkit" : "stm32_l476rg",
+          board_id: getApiBoardId(),
           build_mode: buildMode,
           temperature: Number(settings.temperature),
           max_tokens: Number(settings.maxTokens),
@@ -1403,7 +1445,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     statusEl.className = "chat-action-status loading";
-    statusEl.textContent = `Checking guardrails & compiling for ${activeBoard === "esp32" ? "ESP32 DevKit V1" : "STM32 Nucleo-L476RG"}…`;
+    statusEl.textContent = `Checking guardrails & compiling for ${(BOARD_DB[activeBoard]?.name) || activeBoard}…`;
     scrollToBottom();
 
     try {
@@ -1412,7 +1454,7 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: code,
-          board_id: activeBoard === "esp32" ? "esp32_devkit" : "stm32_l476rg"
+          board_id: getApiBoardId()
         })
       });
 
