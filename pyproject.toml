@@ -24,3 +24,4 @@ boone-cochran = "cli:main"
 [tool.setuptools]
 py-modules = ["cli", "app", "ai_engine", "board_detector", "boards", "compiler", "ui_components"]
 packages = ["backend"]
+

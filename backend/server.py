@@ -379,10 +379,30 @@ async def chat_stream_endpoint(req: ChatRequest):
                     if hw.get("connected") and hw.get("port") and str(hw["port"]).startswith(("/dev/tty", "COM")):
                         serial_port = hw["port"]
 
+                def _plot_script_gen(user_prompt: str, csv_context: Optional[str] = None, wants_csv: bool = True, wants_graphs: bool = True) -> str:
+                    if req.external_api and req.external_api.get("enabled"):
+                        prompt = (
+                            "Output ONLY a single ```python ... ``` code block using pre-imported np, plt, math, "
+                            "emit_csv(headers, rows), save_graph(title). " + user_prompt
+                        )
+                        return "".join(stream_external_chat(
+                            [{"role": "user", "content": prompt}],
+                            config=req.external_api,
+                            board_id=req.board_id,
+                            build_mode=False,
+                            max_tokens=900,
+                        ))
+                    return engine.generate_python_plot_script(
+                        user_prompt=user_prompt,
+                        csv_context=csv_context,
+                        wants_csv=wants_csv,
+                        wants_graphs=wants_graphs,
+                    )
+
                 graph_task = asyncio.create_task(asyncio.to_thread(
                     run_dynamic_data_and_graphs,
                     user_prompt=last_user_raw,
-                    script_generator_fn=engine.generate_python_plot_script,
+                    script_generator_fn=_plot_script_gen,
                     csv_text=inline_csv,
                     serial_port=serial_port,
                     write_csv=wants_csv,

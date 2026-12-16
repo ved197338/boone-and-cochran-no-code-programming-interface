@@ -81,7 +81,8 @@ class HardwareGuardrails:
         Validates pin list for conflicts, electrical ratings, and restricted pins.
         Returns (is_safe, critical_errors, warnings).
         """
-        target = "esp32" if "esp32" in board_id.lower() else "stm32"
+        bid = (board_id or "").lower()
+        target = "esp32" if "esp32" in bid else ("stm32" if "stm32" in bid else "generic")
         errors = []
         warnings = []
         seen_pins = {}
@@ -122,7 +123,13 @@ class HardwareGuardrails:
         Scans code before compilation for hazardous memory accesses,
         bricking configurations, infinite lockups, or vector table corruption.
         """
-        target = "esp32" if "esp32" in board_id.lower() else "stm32"
+        bid = (board_id or "").lower()
+        if "esp32" in bid:
+            target = "esp32"
+        elif bid in ("stm32", "stm32_l476rg"):
+            target = "stm32"
+        else:
+            target = "arduino"
         errors = []
         warnings = []
 

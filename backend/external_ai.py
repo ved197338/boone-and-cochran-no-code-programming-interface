@@ -250,3 +250,4 @@ def test_external_connection(config: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": True, "message": f"Connected ({preview or 'OK'})"}
     except Exception as exc:
         return {"ok": False, "message": str(exc)}
+

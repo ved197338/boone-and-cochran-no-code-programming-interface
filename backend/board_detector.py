@@ -3,11 +3,12 @@ Automatic hardware detection for connected STM32 and ESP32 boards.
 Scans USB devices, serial ports, and ST-Link probes.
 """
 
-import os
 import glob
-import time
-import threading
+import os
+import shutil
 import subprocess
+import threading
+import time
 from typing import Optional, Dict, Any, Callable
 
 try:
@@ -73,8 +74,8 @@ class BoardDetector:
             pass
 
         # Try STM32_Programmer_CLI fast probe
-        stm32_cli = "STM32_Programmer_CLI"
-        if os.path.exists(stm32_cli):
+        stm32_cli = shutil.which("STM32_Programmer_CLI")
+        if stm32_cli and os.path.exists(stm32_cli):
             try:
                 res = subprocess.run([stm32_cli, "-l", "STLINK"], capture_output=True, text=True, timeout=2)
                 if ("ST-LINK Probe" in res.stdout or "ST-Link Probe" in res.stdout) and "No ST-Link detected" not in res.stdout:
@@ -168,28 +169,28 @@ class BoardDetector:
 
     def scan_for_board(self, board_id: str) -> Dict[str, Any]:
         """Scans specifically for the requested target board."""
-        target = "esp32" if "esp32" in board_id.lower() else "stm32"
-        if target == "esp32":
+        bid = (board_id or "stm32_l476rg").lower().strip()
+        if "esp32" in bid:
             serial_info = self._check_serial_ports()
             if serial_info and "esp32" in serial_info.get("board_type", ""):
                 return serial_info
-            usb_nodes = glob.glob("/dev/ttyUSB*")
+            usb_nodes = glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")
             if usb_nodes:
                 return {
                     "connected": True,
-                    "board_type": "esp32_devkit",
+                    "board_type": bid,
                     "board_name": "ESP32 DevKit",
                     "port": usb_nodes[0],
                     "details": f"Connected on {usb_nodes[0]}.",
                 }
             return {
                 "connected": False,
-                "board_type": "esp32_devkit",
+                "board_type": bid,
                 "board_name": "ESP32 DevKit V1",
                 "port": None,
                 "details": "Plug in your ESP32 with a USB cable.",
             }
-        else:
+        elif bid in ("stm32", "stm32_l476rg"):
             stlink_info = self._check_stlink()
             if stlink_info:
                 return stlink_info
@@ -199,6 +200,26 @@ class BoardDetector:
                 "board_name": "STM32 Nucleo-L476RG",
                 "port": None,
                 "details": "Plug in your STM32 Nucleo with a USB cable.",
+            }
+        else:
+            serial_info = self._check_serial_ports()
+            if serial_info and serial_info.get("connected"):
+                return {**serial_info, "board_type": bid}
+            usb_nodes = glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*")
+            if usb_nodes:
+                return {
+                    "connected": True,
+                    "board_type": bid,
+                    "board_name": board_id,
+                    "port": usb_nodes[0],
+                    "details": f"Connected on {usb_nodes[0]}.",
+                }
+            return {
+                "connected": False,
+                "board_type": bid,
+                "board_name": board_id,
+                "port": None,
+                "details": f"Plug in your {board_id} with a USB cable.",
             }
 
     def _check_device_nodes(self) -> Optional[Dict[str, Any]]:

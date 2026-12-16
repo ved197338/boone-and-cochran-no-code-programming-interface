@@ -43,3 +43,4 @@ echo  - Launch Desktop App : Double-click "Boone and Cochran" on Desktop or run_
 echo  - Use CLI            : .venv\Scripts\boone-cochran.exe --help
 echo.
 pause
+

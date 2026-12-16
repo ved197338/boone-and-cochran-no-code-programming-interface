@@ -21,3 +21,4 @@ if (-not (Test-Path (Join-Path $PSScriptRoot "app.py"))) {
 }
 
 & cmd /c "install_windows.bat"
+

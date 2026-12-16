@@ -43,3 +43,4 @@ else
   ln -sf "$SRC_DIR/.venv/bin/boone-cochran" "$HOME/.local/bin/boone-cochran"
   echo "Installed! Run '$HOME/.local/bin/boone-cochran' (or re-run with sudo for /usr/local/bin)."
 fi
+
