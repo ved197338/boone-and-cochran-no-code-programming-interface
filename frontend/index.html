@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boone and Cochran No-Code Programming Interface</title>
+  
+  <link rel="icon" type="image/png" href="assets/icon.png">
+
+  <!-- Clean modern typography (Plus Jakarta Sans, Inter, JetBrains Mono) -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style.css?v=2.3.0">
+  <script src="js/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- Startup Loading Screen Sequence -->
+  <div class="startup-overlay" id="startupOverlay">
+    <div class="startup-card" id="startupCard">
+      
+      <!-- Phase 1: Course -->
+      <div class="startup-phase active" id="phaseCourse">
+        <div class="startup-kicker">Academic Firmware Workbench</div>
+        <h1 class="startup-course-title">Course : Microcontroller Programming and Interface</h1>
+      </div>
+
+      <!-- Phase 2: Contributors -->
+      <div class="startup-phase" id="phaseTeam">
+        <div class="startup-kicker">Open-Source Release</div>
+        <h2 class="startup-team-heading">Boone and Cochran</h2>
+        <div class="startup-team-members">
+          <div class="team-member">No-Code Programming Interface</div>
+          <div class="team-member">MIT Licensed</div>
+        </div>
+      </div>
+
+      <!-- Phase 3: Honest System Preflight -->
+      <div class="startup-phase" id="phaseProject">
+        <div class="startup-poly-mark">
+          <svg width="52" height="52" viewBox="0 0 48 48" fill="none">
+            <polygon points="24,3 45,15 45,35 24,45 3,35 3,15" stroke="#000000" stroke-width="2" fill="#FFFFFF"/>
+            <polygon points="24,3 45,15 24,24 3,15" fill="#F4F4F5" stroke="#000000" stroke-width="1.2"/>
+            <polygon points="3,15 24,24 24,45 3,35" fill="#E4E4E7" stroke="#000000" stroke-width="1.2"/>
+            <polygon points="45,15 45,35 24,45 24,24" fill="#D4D4D8" stroke="#000000" stroke-width="1.2"/>
+            <circle cx="24" cy="24" r="3.5" fill="#000000"/>
+          </svg>
+        </div>
+        <h1 class="startup-project-title">Boone and Cochran No-Code Programming Interface</h1>
+        <p class="startup-project-sub">Local Embedded Architecture &amp; Firmware Synthesis</p>
+        
+        <div class="startup-loader-wrap">
+          <div class="startup-preflight-list" id="startupPreflightList">
+            <div class="preflight-row" id="preflightApi">
+              <span class="preflight-label">Local API Server</span>
+              <span class="preflight-state" id="preflightApiState">Connecting…</span>
+            </div>
+            <div class="preflight-row" id="preflightModel">
+              <span class="preflight-label">Inference Model</span>
+              <span class="preflight-state" id="preflightModelState">Pending</span>
+            </div>
+            <div class="preflight-row" id="preflightTools">
+              <span class="preflight-label">Build Toolchains</span>
+              <span class="preflight-state" id="preflightToolsState">Pending</span>
+            </div>
+          </div>
+
+          <div class="startup-progress-bar">
+            <div class="startup-progress-fill" id="startupProgressFill"></div>
+          </div>
+          <div class="startup-status-msg" id="startupStatusMsg">Checking local backend…</div>
+        </div>
+      </div>
+
+    </div>
+    
+    <button type="button" class="startup-skip-btn" id="startupSkipBtn" title="Enter Workspace">
+      <span>Enter Workspace</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+  </div>
+
+  <div class="app-container" id="appContainer">
+    
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace" id="chatWorkspace">
+      
+      <!-- Minimal Monochromatic Header -->
+      <header class="app-header">
+        <div class="header-brand">
+          <span class="brand-title">Boone and Cochran No-Code Programming Interface</span>
+          <span class="creator-tag">v2.2.0</span>
+        </div>
+
+        <!-- Segmented Board Switcher at Top Header -->
+        <div class="board-switcher" id="boardSwitcher">
+          <button type="button" class="board-switch-btn active" id="btnStm32" data-board="stm32" title="Select STM32 Nucleo-L476RG">
+            <span class="board-switch-dot"></span>
+            <span class="board-switch-name">STM32 Nucleo-L476RG</span>
+          </button>
+          <button type="button" class="board-switch-btn" id="btnEsp32" data-board="esp32" title="Select ESP32 DevKit V1">
+            <span class="board-switch-dot"></span>
+            <span class="board-switch-name">ESP32 DevKit V1</span>
+          </button>
+        </div>
+
+        <div class="header-actions">
+          <div class="hardware-status" id="hardwarePill" title="Detected hardware">
+            <span class="status-dot disconnected" id="statusDot"></span>
+            <span class="status-label" id="statusLabel">Scanning…</span>
+          </div>
+          <button type="button" class="toggle-sideboard-btn" id="toggleSideboardBtn" title="Toggle Visual Board Mapping">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
+              <rect x="9" y="9" width="6" height="6"></rect>
+              <line x1="9" y1="1" x2="9" y2="4"></line>
+              <line x1="15" y1="1" x2="15" y2="4"></line>
+              <line x1="9" y1="20" x2="9" y2="23"></line>
+              <line x1="15" y1="20" x2="15" y2="23"></line>
+              <line x1="20" y1="9" x2="23" y2="9"></line>
+              <line x1="20" y1="14" x2="23" y2="14"></line>
+              <line x1="1" y1="9" x2="4" y2="9"></line>
+              <line x1="1" y1="14" x2="4" y2="14"></line>
+            </svg>
+            <span>Visual Map</span>
+          </button>
+          <button type="button" class="header-icon-btn" id="openSettingsBtn" title="Settings" aria-label="Open Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat Stream Area -->
+      <section class="chat-scroll" id="chatScroll">
+        <div class="chat-inner" id="chatInner">
+          
+          <!-- Clean Middle Empty State: ONLY the title Boone and Cochran No-Code Programming Interface -->
+          <div class="empty-state" id="emptyState">
+            <h1 class="empty-title">Boone and Cochran No-Code Programming Interface</h1>
+          </div>
+
+          <!-- Messages Container -->
+          <div class="messages-list" id="messagesList"></div>
+
+        </div>
+      </section>
+
+      <!-- Floating Input Area -->
+      <footer class="input-container">
+        <form class="input-form" id="chatForm">
+          <textarea
+            id="chatInput"
+            class="chat-textarea"
+            placeholder="Describe what you want to build or diagnose..."
+            rows="1"
+            autofocus
+          ></textarea>
+          <button type="button" id="buildModeBtn" class="build-mode-btn" title="Toggle Auto Build & Flash on code generation">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Build &amp; Flash</span>
+          </button>
+          <button type="submit" id="sendBtn" class="send-button" disabled title="Send Message">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </form>
+      </footer>
+
+    </main>
+
+    <!-- Side Panel: DEDICATED SOLELY TO SINGLE VISUAL MAPPING -->
+    <aside class="sideboard hidden" id="sideboard">
+      
+      <div class="sideboard-header">
+        <div class="sideboard-title-group">
+          <span class="sideboard-badge" id="sideboardTargetBadge">STM32 Nucleo</span>
+          <h2 class="sideboard-heading" id="sideboardHeading">Visual Pin Mapping</h2>
+        </div>
+        <button class="sideboard-close" id="sideboardCloseBtn" title="Close Board View">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sideboard-body">
+        
+        <!-- Single Unified Dynamic Low-Poly Visual Board Mapping -->
+        <div class="board-visual-card">
+          <div class="board-visual-header">
+            <span class="board-visual-label" id="boardVisualLabel">STM32 Nucleo Visual Layout</span>
+            <span class="board-visual-mode" id="boardVisualMode">Single Dynamic Low-Poly Model</span>
+          </div>
+
+          <div class="board-vector-viewport" id="boardVectorViewport">
+            <!-- Dynamic SVG board visualizer injected by app.js -->
+          </div>
+
+          <div class="board-pin-inspector" id="boardPinInspector">
+            <span class="inspector-hint">Click any pin above or configure in chat to view hardware parameters.</span>
+          </div>
+        </div>
+
+        <!-- Required Components (Bill of Materials) -->
+        <div class="components-section" id="componentsSection">
+          <div class="components-section-header">
+            <span class="components-section-title">Required Components (BOM)</span>
+            <span class="components-count-badge" id="componentsCountBadge">0 Items</span>
+          </div>
+          <div class="components-list" id="componentsList">
+            <div class="comp-empty-text">No project components yet. Describe your circuit in chat.</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Pin Assignments List -->
+        <div class="pins-section">
+          <div class="pins-section-header">
+            <span class="pins-section-title">Active Pin Configuration</span>
+            <span class="pins-count-badge" id="pinsCountBadge">0 Pins</span>
+          </div>
+          <div class="pins-list" id="pinsList">
+            <div class="pin-empty-text">No pins configured yet. Ask in chat to assign pins.</div>
+          </div>
+        </div>
+
+        <!-- Hardware Safety Guardrails Card (Only appears on alert) -->
+        <div class="safety-card hidden" id="safetyCard">
+          <div class="safety-title" id="safetyTitle">Safety Barrier</div>
+          <div class="safety-msg" id="safetyMsg"></div>
+        </div>
+
+        <!-- Board Hardware Specifications -->
+        <div class="board-specs-card">
+          <div class="specs-title">Hardware Architecture</div>
+          <div class="specs-row">
+            <span class="specs-key">Microcontroller</span>
+            <span class="specs-val" id="chipName">STM32L476RG (Cortex-M4 @ 80MHz)</span>
+          </div>
+          <div class="specs-row">
+            <span class="specs-key">Memory</span>
+            <span class="specs-val" id="chipSpecs">1024 KB Flash • 96 KB SRAM</span>
+          </div>
+          <div class="specs-row">
+            <span class="specs-key">Interface</span>
+            <span class="specs-val" id="chipInterface">ST-Link SWD Programmer</span>
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Production Settings Page Modal -->
+  <div class="settings-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-shell">
+      <div class="settings-topbar">
+        <div>
+          <h2 class="settings-title" id="settingsTitle">Settings</h2>
+          <p class="settings-subtitle">Local inference parameters, hardware pipeline, and system diagnostics</p>
+        </div>
+        <button type="button" class="settings-close-btn" id="settingsCloseBtn" title="Close Settings" aria-label="Close Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings Sections">
+          <button type="button" class="settings-nav-item active" data-section="inference">Inference &amp; Model</button>
+          <button type="button" class="settings-nav-item" data-section="hardware">Hardware &amp; Build</button>
+          <button type="button" class="settings-nav-item" data-section="interface">Workspace &amp; Loading</button>
+          <button type="button" class="settings-nav-item" data-section="diagnostics">Diagnostics &amp; Security</button>
+        </nav>
+
+        <div class="settings-content">
+          <!-- Section 1: Inference & Model -->
+          <section class="settings-pane active" id="settingsPaneInference">
+            <div class="settings-group">
+              <div class="settings-group-header">
+                <h3 class="settings-group-title">Active Local Model</h3>
+                <button type="button" class="settings-inline-btn" id="refreshModelStatusBtn">Refresh Status</button>
+              </div>
+              <div class="runtime-grid">
+                <div class="runtime-cell">
+                  <span class="runtime-key">Model File</span>
+                  <span class="runtime-val mono" id="diagModelName">—</span>
+                </div>
+                <div class="runtime-cell">
+                  <span class="runtime-key">State</span>
+                  <span class="runtime-val" id="diagModelState">—</span>
+                </div>
+                <div class="runtime-cell">
+                  <span class="runtime-key">Disk Size</span>
+                  <span class="runtime-val mono" id="diagModelSize">—</span>
+                </div>
+                <div class="runtime-cell">
+                  <span class="runtime-key">Context / Threads</span>
+                  <span class="runtime-val mono" id="diagModelCtx">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-header">
+                <h3 class="settings-group-title">Sampling Parameters</h3>
+                <button type="button" class="settings-inline-btn" id="resetInferenceBtn">Reset Defaults</button>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingTemp">Temperature</label>
+                  <p class="setting-desc">Lower values keep generated C/C++ firmware deterministic and strict.</p>
+                </div>
+                <div class="setting-control range-control">
+                  <input type="range" id="settingTemp" min="0" max="1" step="0.05" value="0.2">
+                  <span class="range-val mono" id="settingTempVal">0.20</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingMaxTokens">Max Output Tokens</label>
+                  <p class="setting-desc">Upper token limit per assistant response (128 – 1536).</p>
+                </div>
+                <div class="setting-control range-control">
+                  <input type="range" id="settingMaxTokens" min="256" max="1536" step="64" value="750">
+                  <span class="range-val mono" id="settingMaxTokensVal">750</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingTopP">Top-P Nucleus Sampling</label>
+                  <p class="setting-desc">Cumulative probability cutoff for token selection.</p>
+                </div>
+                <div class="setting-control range-control">
+                  <input type="range" id="settingTopP" min="0.5" max="1" step="0.05" value="0.95">
+                  <span class="range-val mono" id="settingTopPVal">0.95</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingRepeatPenalty">Repeat Penalty</label>
+                  <p class="setting-desc">Reduces repetitive boilerplate loops during long code blocks.</p>
+                </div>
+                <div class="setting-control range-control">
+                  <input type="range" id="settingRepeatPenalty" min="1.0" max="1.3" step="0.01" value="1.06">
+                  <span class="range-val mono" id="settingRepeatPenaltyVal">1.06</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: Hardware & Build -->
+          <section class="settings-pane" id="settingsPaneHardware">
+            <div class="settings-group">
+              <div class="settings-group-header">
+                <h3 class="settings-group-title">Target &amp; Detection</h3>
+                <button type="button" class="settings-inline-btn" id="scanHardwareNowBtn">Scan USB Now</button>
+              </div>
+
+              <div class="runtime-grid">
+                <div class="runtime-cell">
+                  <span class="runtime-key">Detected Device</span>
+                  <span class="runtime-val" id="diagHwName">Not scanned</span>
+                </div>
+                <div class="runtime-cell">
+                  <span class="runtime-key">Port / Probe</span>
+                  <span class="runtime-val mono" id="diagHwPort">—</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingDefaultBoard">Default Target Board</label>
+                  <p class="setting-desc">Board selected on launch before manual switching.</p>
+                </div>
+                <div class="setting-control">
+                  <select id="settingDefaultBoard" class="settings-select">
+                    <option value="auto">Auto-detect connected board</option>
+                    <option value="stm32">STM32 Nucleo-L476RG</option>
+                    <option value="esp32">ESP32 DevKit V1</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingPollInterval">USB Scan Interval</label>
+                  <p class="setting-desc">How often connected ST-Link / serial ports are checked.</p>
+                </div>
+                <div class="setting-control">
+                  <select id="settingPollInterval" class="settings-select">
+                    <option value="2000">Every 2 seconds</option>
+                    <option value="4000">Every 4 seconds</option>
+                    <option value="10000">Every 10 seconds</option>
+                    <option value="0">Manual only</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingDefaultBuildMode">Enable Build &amp; Flash on Startup</label>
+                  <p class="setting-desc">Start new sessions directly in firmware synthesis &amp; flash mode.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch-control">
+                    <input type="checkbox" id="settingDefaultBuildMode">
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingAutoSideboard">Auto-open Visual Map on Build</label>
+                  <p class="setting-desc">Open the pin mapping panel when BOM or pin tables are synthesized.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch-control">
+                    <input type="checkbox" id="settingAutoSideboard" checked>
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: Workspace & Loading -->
+          <section class="settings-pane" id="settingsPaneInterface">
+            <div class="settings-group">
+              <h3 class="settings-group-title">Startup &amp; AI Presentation</h3>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingSkipSplash">Skip Startup Intro</label>
+                  <p class="setting-desc">Enter the workspace immediately on launch without showing course/team splash.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch-control">
+                    <input type="checkbox" id="settingSkipSplash">
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label" for="settingShowTrace">Show Synthesis Trace</label>
+                  <p class="setting-desc">Display collapsible real-time stage metrics above Build &amp; Flash responses.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch-control">
+                    <input type="checkbox" id="settingShowTrace" checked>
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Startup Screen</span>
+                  <p class="setting-desc">Re-run the startup preflight and intro overlay now.</p>
+                </div>
+                <div class="setting-control">
+                  <button type="button" class="settings-action-btn" id="replayIntroBtn">Replay Intro</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-label">Session History</span>
+                  <p class="setting-desc">Clear all messages, pin allocations, and BOM state from the active session.</p>
+                </div>
+                <div class="setting-control">
+                  <button type="button" class="settings-action-btn danger" id="clearChatBtn">Clear Conversation</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 4: Diagnostics & Security -->
+          <section class="settings-pane" id="settingsPaneDiagnostics">
+            <div class="settings-group">
+              <div class="settings-group-header">
+                <h3 class="settings-group-title">Toolchain Verification</h3>
+                <button type="button" class="settings-inline-btn" id="refreshDiagnosticsBtn">Re-verify</button>
+              </div>
+              <div class="diag-table" id="diagToolchainTable">
+                <div class="diag-row">
+                  <span class="diag-name">Loading diagnostics…</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <h3 class="settings-group-title">Active Security Controls</h3>
+              <div class="diag-table" id="diagSecurityTable">
+                <div class="diag-row">
+                  <span class="diag-name">Loading security status…</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js?v=2.3.0"></script>
+</body>
+</html>
